@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f3b61f">
+  <title>Bondhu · ফর্ম পূরণে আপনার বন্ধু</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&family=Baloo+Thambi+2:wght@600&family=Hind+Siliguri:wght@400;500;600;700&family=Padauk:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/bondhu.css">
+</head>
+<body>
+
+<!--
+  Bondhu clickable prototype. One HTML page, one screen visible at a time.
+  - Each <section class="screen" data-screen="..."> is one Figma frame (① Prototype page).
+  - data-go="id"      → go to that screen
+  - data-back         → go back one screen
+  - data-action="x"   → run logic in js/app.js
+  - data-icon="name"  → filled with an SVG from js/icons.js
+  - data-bind="x"     → text filled in from mock data / state
+-->
+
+<main class="phone" id="phone">
+
+  <!-- ===================== 01 Language ===================== -->
+  <section class="screen screen--turmeric" data-screen="01-language" data-title="01 Language">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <div class="welcome">
+      <span class="kolam" data-kolam="9"></span>
+      <h1 class="wordmark">Bondhu</h1>
+      <div class="bi bi--center">
+        <p class="head w-m fs-18 lh-122">ফর্ম পূরণে আপনার বন্ধু</p>
+        <p class="en fs-12">Bondhu means “friend”. Your friend for forms.</p>
+      </div>
+    </div>
+    <div class="sheet">
+      <div class="bi">
+        <h2 class="head w-sb fs-20 lh-122">আপনার ভাষা বেছে নিন</h2>
+        <p class="en fs-12">Choose your language</p>
+      </div>
+      <div class="rows" id="lang-list" role="radiogroup" aria-label="Choose your language" style="gap:10px"></div>
+      <div class="spacer"></div>
+      <button class="btn btn--primary" data-go="02-promises"><span class="bn">শুরু করি</span><span class="en">Let's start</span></button>
+      <div style="height:2px"></div>
+    </div>
+    <div class="gesture" style="background:var(--paper-0)"></div>
+  </section>
+
+  <!-- ===================== 02 Promises ===================== -->
+  <section class="screen" data-screen="02-promises" data-title="02 Promises">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">শুরুর আগে</p><p class="en fs-11">Before we start</p></div>
+        <span class="lang-pill"><i class="icon" data-icon="globe" style="--size:16px"></i><span data-bind="langName">বাংলা</span></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-28 lh-122">বন্ধুর তিনটি কথা</h1><p class="en fs-13">Three promises from Bondhu</p></div>
+      <button class="listen" data-action="listen" data-say="বন্ধুর তিনটি কথা। কিছুই জমা থাকে না। বন্ধু ফর্ম জমা দেয় না। এটা ডাক্তারি পরামর্শ নয়।">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">আবার শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen again</span></span>
+      </button>
+    </header>
+    <div class="body" style="--gap:18px;--pb:12px">
+      <div class="promise">
+        <span class="dot"><i class="icon" data-icon="trash" style="--size:24px"></i></span>
+        <div class="bi"><p class="head w-sb fs-18" style="line-height:1.25">কিছুই জমা থাকে না</p><p class="fs-15 lh-14">শেষ হলে সব মুছে যায়।</p><p class="en fs-12">Nothing is saved. Everything is erased when you finish.</p></div>
+      </div>
+      <div class="promise">
+        <span class="dot"><i class="icon" data-icon="ban" style="--size:24px"></i></span>
+        <div class="bi"><p class="head w-sb fs-18" style="line-height:1.25">বন্ধু ফর্ম জমা দেয় না</p><p class="fs-15 lh-14">উত্তর আপনার হাতেই থাকে।</p><p class="en fs-12">Bondhu never submits your form. You stay in control.</p></div>
+      </div>
+      <div class="promise">
+        <span class="dot"><i class="icon" data-icon="steth" style="--size:24px"></i></span>
+        <div class="bi"><p class="head w-sb fs-18" style="line-height:1.25">এটা ডাক্তারি পরামর্শ নয়</p><p class="fs-15 lh-14">সত্যি উত্তর দিন। ডাক্তার নিজে দেখবেন।</p><p class="en fs-12">No medical advice. Answer honestly, the doctor will check.</p></div>
+      </div>
+    </div>
+    <footer class="footer"><button class="btn btn--primary" data-go="02a-choose"><span class="bn">বুঝেছি</span><span class="en">I understand</span></button></footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 02a Choose form ===================== -->
+  <section class="screen" data-screen="02a-choose" data-title="02a Choose form">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:14px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">ফর্ম দিন</p><p class="en fs-11">Your form</p></div>
+        <span class="lang-pill"><i class="icon" data-icon="globe" style="--size:16px"></i><span data-bind="langName">বাংলা</span></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-28 lh-122">কোন ফর্ম পূরণ করবেন?</h1><p class="en fs-13">Which form do you need to fill?</p></div>
+      <button class="listen" data-action="listen" data-say="কোন ফর্ম পূরণ করবেন?">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">আবার শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen again</span></span>
+      </button>
+    </header>
+    <div class="body" style="--gap:12px;--pb:12px">
+      <button class="option option--first" data-go="02b-scan-form">
+        <span class="dot bg-turmeric" style="--d:52px"><i class="icon" data-icon="camera" style="--size:26px"></i></span>
+        <span class="bi"><span class="head w-sb fs-18 lh-122">কাগজের ফর্মের ছবি তুলি</span><span class="en fs-12">Take a photo of a paper form</span></span>
+        <i class="icon c-ink6" data-icon="right"></i>
+      </button>
+      <button class="option" data-action="upload-form">
+        <span class="dot bg-turmeric" style="--d:52px"><i class="icon" data-icon="upload" style="--size:26px"></i></span>
+        <span class="bi"><span class="head w-sb fs-18 lh-122">ফোন থেকে ছবি বা PDF দিই</span><span class="en fs-12">Upload a photo or PDF from your phone</span></span>
+        <i class="icon c-ink6" data-icon="right"></i>
+      </button>
+      <input type="file" id="form-file" accept="image/*,application/pdf" hidden>
+      <button class="option" data-go="03-your-part">
+        <span class="dot bg-turmeric" style="--d:52px"><i class="icon" data-icon="file" style="--size:26px"></i></span>
+        <span class="bi"><span class="head w-sb fs-18 lh-122">ডেমো: MOM মেডিকেল পরীক্ষার ফর্ম</span><span class="en fs-12">Demo: MOM medical examination form</span></span>
+        <i class="icon c-ink6" data-icon="right"></i>
+      </button>
+      <div class="note">
+        <i class="icon c-ink6" data-icon="ban" style="--size:18px"></i>
+        <p class="fs-13 c-ink6" style="line-height:1.45">বন্ধু ফর্ম শুধু পড়ে, কিছু জমা দেয় না।<br>Bondhu only reads the form. It never submits anything.</p>
+      </div>
+    </div>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 02b Scan form ===================== -->
+  <section class="screen screen--camera" data-screen="02b-scan-form" data-title="02b Scan form">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <div style="padding:8px 20px 0">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">ফর্মের ছবি</p><p class="en fs-11">Scan form</p></div>
+        <span class="lang-pill"><i class="icon" data-icon="globe" style="--size:16px"></i><span data-bind="langName">বাংলা</span></span>
+      </div>
+    </div>
+    <div class="body body--center" style="--gap:10px;--pt:14px;--pb:0px">
+      <div class="bi"><p class="head w-sb fs-20 lh-122">পুরো পাতা বাক্সের ভেতরে রাখুন</p><p class="en fs-12">Fit the whole page inside the box</p></div>
+      <div class="viewfinder viewfinder--form">
+        <div class="mock-form" aria-label="Sample form page (synthetic)">
+          <h4>Full Medical Examination Form<br>for Foreign Workers</h4>
+          <div class="mock-part mock-part--yours"><b>Part I&nbsp; Particulars</b><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="mock-part mock-part--yours"><b>Part II&nbsp; Medical history</b><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="mock-part"><b>Part III&nbsp; Examination</b><i></i><i></i><i></i><i></i></div>
+          <div class="mock-part"><b>Part IV&nbsp; Tests</b><i></i><i></i><i></i></div>
+          <div class="mock-part"><b>Part V&nbsp; Doctor’s declaration</b><i></i><i></i></div>
+        </div>
+        <img class="corners" src="assets/corners-form.svg" alt="">
+      </div>
+    </div>
+    <div class="recognised">
+      <div class="topbar">
+        <span class="dot bg-leaf" style="--d:40px"><i class="icon" data-icon="check"></i></span>
+        <div class="bi"><p class="head w-sb fs-20 lh-122">ফর্মটা চিনেছি</p><p class="en fs-12">Form recognised</p></div>
+      </div>
+      <div class="card" style="padding:10px 14px;border-radius:16px;gap:2px">
+        <p class="w-sb fs-14 lh-135" data-bind="formTitle">Full Medical Examination Form for Foreign Workers</p>
+        <p class="fs-12 c-ink6 lh-14">MOM · ১৭টি প্রশ্ন আপনার, বাকিটা ডাক্তারের<br>17 questions are yours, the rest is for the doctor</p>
+      </div>
+      <button class="btn btn--primary" data-go="03-your-part"><span class="bn">এগিয়ে যাই</span><span class="en">Continue</span></button>
+      <button class="btn btn--quiet" data-action="retake-form"><span class="bn">আবার ছবি তুলি</span><span class="en">Retake photo</span></button>
+      <div class="gesture"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 03 Your part ===================== -->
+  <section class="screen" data-screen="03-your-part" data-title="03 Your part">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">ক্লিনিকের ফর্ম</p><p class="en fs-11">MOM medical examination form</p></div>
+        <span class="lang-pill"><i class="icon" data-icon="globe" style="--size:16px"></i><span data-bind="langName">বাংলা</span></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-24 lh-122">শুধু প্রথম দুই অংশ আপনার</h1><p class="en fs-13">Only the first two parts are yours</p></div>
+      <button class="listen" data-action="listen" data-say="শুধু প্রথম দুই অংশ আপনার। বাকিটা ডাক্তার পূরণ করবেন।">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">আবার শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen again</span></span>
+      </button>
+    </header>
+    <div class="body" style="--gap:8px;--pt:16px">
+      <div class="part">
+        <span class="num">১</span>
+        <div class="bi"><p class="head w-sb fs-17" style="line-height:1.25">আপনার পরিচয়</p><p class="en fs-12">Part I · Your details</p><p class="w-sb fs-12 c-leaf lh-135">৮টি প্রশ্ন · 8 questions</p></div>
+        <span class="dot bg-leaf1" style="--d:28px"><i class="icon" data-icon="check" style="--size:16px"></i></span>
+      </div>
+      <div class="part">
+        <span class="num">২</span>
+        <div class="bi"><p class="head w-sb fs-17" style="line-height:1.25">স্বাস্থ্যের ইতিহাস ও সম্মতি</p><p class="en fs-12">Part II · Health history + consent</p><p class="w-sb fs-12 c-leaf lh-135">৯টি প্রশ্ন · 9 questions</p></div>
+        <span class="dot bg-leaf1" style="--d:28px"><i class="icon" data-icon="check" style="--size:16px"></i></span>
+      </div>
+      <div class="part part--doctor">
+        <span class="num">৩–৫</span>
+        <div class="bi"><p class="head w-sb fs-17" style="line-height:1.25">ডাক্তার পূরণ করবেন</p><p class="en fs-12">Parts III–V · Doctor fills these. Skip.</p></div>
+        <span class="dot bg-white" style="--d:28px"><i class="icon" data-icon="steth" style="--size:16px"></i></span>
+      </div>
+      <div class="tip">
+        <i class="icon" data-icon="id"></i>
+        <div class="bi lh-135"><p class="w-sb fs-14">ওয়ার্ক পারমিট বা পাসপোর্ট হাতে রাখুন</p><p class="en fs-12">Keep your work permit or passport ready.</p></div>
+      </div>
+    </div>
+    <footer class="footer">
+      <button class="btn btn--primary" data-go="04-scan-card"><span class="bn">কার্ডের ছবি তুলি</span><span class="en">Scan my card</span></button>
+      <button class="btn btn--quiet" data-go="06-details"><span class="bn">নিজে বলে দেব</span><span class="en">I’ll say it instead</span></button>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 04 Scan card ===================== -->
+  <section class="screen screen--camera" data-screen="04-scan-card" data-title="04 Scan card">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <div style="padding:8px 20px 0">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">কার্ডের ছবি</p><p class="en fs-11">Scan card</p></div>
+        <span class="lang-pill"><i class="icon" data-icon="globe" style="--size:16px"></i><span data-bind="langName">বাংলা</span></span>
+      </div>
+    </div>
+    <div class="body body--center" style="--gap:18px;--pt:28px;--pb:12px">
+      <div class="bi bi--center"><p class="head w-sb fs-22 lh-122">ওয়ার্ক পারমিট বাক্সের ভেতরে রাখুন</p><p class="en fs-13">Fit your work permit inside the box</p></div>
+      <div class="viewfinder viewfinder--card">
+        <div class="mock-card" aria-label="Sample work permit (synthetic)">
+          <span class="photo"></span>
+          <span class="title">Work permit · sample</span>
+          <dl>
+            <dt>Name</dt><dd>RAHMAN MD ARIF</dd>
+            <dt>FIN</dt><dd>G1234567X</dd>
+            <dt>DOB</dt><dd>14-03-2016</dd>
+            <dt>Sex</dt><dd>M</dd>
+            <dt>Nationality</dt><dd>BANGLADESHI</dd>
+          </dl>
+          <span class="doubt"></span>
+        </div>
+        <img class="corners" src="assets/corners-card.svg" alt="">
+      </div>
+      <div class="note" style="width:auto;align-items:center;gap:8px">
+        <i class="icon" data-icon="shield" style="--size:16px;color:var(--turmeric-500)"></i>
+        <p class="fs-12" style="line-height:1.3">ছবি শুধু এই ফোনে থাকে · Photo stays on this phone</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="shutter" data-action="take-card-photo">
+        <img src="assets/shutter.svg" alt="">
+        <span class="w-sb fs-13" style="line-height:1.3">ছবি তুলুন · Take photo</span>
+      </button>
+    </div>
+    <footer class="footer" style="padding:4px 24px 8px">
+      <button class="btn btn--quiet" data-go="06-details"><span class="bn">টাইপ করে দেব</span><span class="en">Type it instead</span></button>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 05 Check year ===================== -->
+  <section class="screen" data-screen="05-check-year" data-title="05 Check year">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">একটু মিলিয়ে নিই</p><p class="en fs-11">Quick check</p></div>
+        <span class="lang-pill"><i class="icon" data-icon="globe" style="--size:16px"></i><span data-bind="langName">বাংলা</span></span>
+      </div>
+      <div class="topbar">
+        <span class="dot bg-kumkum"><i class="icon" data-icon="flag" style="--size:24px"></i></span>
+        <div class="bi"><h1 class="head w-b fs-24 lh-122">একটা জিনিস মিলছে না</h1><p class="en fs-13">One thing doesn’t add up</p></div>
+      </div>
+      <button class="listen" data-action="listen" data-say="কার্ডের ছবিতে জন্মসাল পড়লাম ২০১৬। তাহলে আপনার বয়স মাত্র ১০ বছর হয়। আপনার জন্মসাল কত? বলুন।">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">আবার শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen again</span></span>
+      </button>
+    </header>
+    <div class="body" style="--pt:20px">
+      <div class="card card--kumkum" style="gap:10px">
+        <p class="head w-m fs-18 lh-135">কার্ডের ছবিতে জন্মসাল পড়লাম ২০১৬। তাহলে আপনার বয়স মাত্র ১০ বছর হয়।</p>
+        <p class="en fs-12">The photo reads birth year 2016. That would make you 10. Bondhu asks instead of guessing.</p>
+        <span class="chip chip--flag"><i class="icon" data-icon="flag" style="--size:14px"></i><span>DOB&nbsp; <span data-bind="scannedDob">14-03-2016</span></span></span>
+      </div>
+      <div class="bi"><p class="head w-sb fs-20 lh-122">আপনার জন্মসাল কত? বলুন।</p><p class="en fs-12">What year were you born? Say it.</p></div>
+      <button class="mic" data-action="fix-year" style="gap:10px">
+        <img src="assets/mic-idle.svg" width="144" height="144" alt="">
+        <span class="mic-caption">বলতে চাপুন · Tap to speak</span>
+      </button>
+    </div>
+    <footer class="footer"><button class="btn btn--quiet" data-go="06-details"><span class="bn">টাইপ করে দেব</span><span class="en">Type it instead</span></button></footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 06 Check details ===================== -->
+  <section class="screen" data-screen="06-details" data-title="06 Check details">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:10px;--pb:18px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">অংশ ১ · পরিচয়</p><p class="en fs-11">Part I · Your details</p></div>
+        <span class="lang-pill"><i class="icon" data-icon="globe" style="--size:16px"></i><span data-bind="langName">বাংলা</span></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-24 lh-122">এগুলো কি ঠিক আছে?</h1><p class="en fs-13">Is this right?</p></div>
+      <div class="listen-row">
+        <button class="listen" data-action="read-details">
+          <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+          <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">পড়ে শোনাও</span><span class="en fs-11" style="line-height:1.3">Read it to me</span></span>
+        </button>
+        <span class="chip chip--sample">নমুনা · Sample data</span>
+      </div>
+    </header>
+    <div class="body" style="--gap:4px;--pt:12px;--px:20px;--pb:4px">
+      <div class="rows" id="details-list"></div>
+    </div>
+    <footer class="footer"><button class="btn btn--primary" data-action="start-health"><span class="bn">সব ঠিক আছে</span><span class="en">All correct</span></button></footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 07 / 08 Health question (one screen, 9 questions) ===================== -->
+  <section class="screen" data-screen="07-health" data-title="07–08 Health Q1–Q9">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:14px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="healthStepBn">স্বাস্থ্য · ৩/৯</p><p class="en fs-11" data-bind="healthStepEn">Health · 3 of 9</p></div>
+        <span class="kolam" data-kolam-live></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-26 lh-128" data-bind="questionBn"></h1><p class="en fs-13" data-bind="questionEn"></p></div>
+      <div class="meaning" data-show="hasMeaning">
+        <i class="icon" data-icon="help" style="--size:20px"></i>
+        <div class="bi"><p class="w-m fs-15 lh-15" data-bind="meaningBn"></p><p class="en fs-12" data-bind="meaningEn"></p></div>
+      </div>
+      <button class="listen" data-action="listen-question">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">আবার শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen again</span></span>
+      </button>
+    </header>
+    <div class="body" style="--gap:14px">
+      <div class="yesno" id="yesno">
+        <button class="tile" data-action="answer" data-value="yes" aria-pressed="false">
+          <span class="dot"><i class="icon" data-icon="check"></i></span>
+          <span class="bi bi--center"><span class="bn">হ্যাঁ</span><span class="en fs-12">Yes</span></span>
+        </button>
+        <button class="tile" data-action="answer" data-value="no" aria-pressed="false">
+          <span class="dot"><i class="icon" data-icon="x"></i></span>
+          <span class="bi bi--center"><span class="bn">না</span><span class="en fs-12">No</span></span>
+        </button>
+      </div>
+      <!-- shown after "Yes": ask for details by voice (08 Health Q9) -->
+      <div class="bi" data-show="askDetail"><p class="head w-sb fs-19 lh-122" data-bind="followBn"></p><p class="en fs-12" data-bind="followEn"></p></div>
+      <button class="mic" data-show="askDetail" data-go="09-listening">
+        <img src="assets/mic-idle.svg" width="136" height="136" alt="">
+        <span class="mic-caption">বলতে চাপুন · Tap to speak</span>
+      </button>
+      <p class="fs-12 c-ink6 lh-14" data-show="!askDetail"><span class="fs-14">সত্যি উত্তর দিন, ডাক্তার মিলিয়ে দেখবেন।</span><br>Answer honestly. The doctor will check.</p>
+    </div>
+    <footer class="footer" style="padding-bottom:8px">
+      <button class="btn btn--quiet" data-show="!askDetail" data-action="answer" data-value="unsure"><span class="bn">জানি না, ডাক্তারকে বলব</span><span class="en">Not sure, I’ll tell the doctor</span></button>
+      <button class="btn btn--quiet" data-show="askDetail" data-go="12-type"><span class="bn">টাইপ করে দেব</span><span class="en">Type it instead</span></button>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 09 Listening ===================== -->
+  <section class="screen" data-screen="09-listening" data-title="09 Listening">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:14px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="healthStepBn"></p><p class="en fs-11" data-bind="healthStepEn"></p></div>
+        <span class="kolam" data-kolam-live></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-22 lh-128" data-bind="questionBn"></h1><p class="en fs-13" data-bind="questionEn"></p></div>
+    </header>
+    <div class="body body--center" style="--gap:12px">
+      <div class="bi bi--center"><p class="head w-sb fs-22 lh-122 c-kumkum">শুনছি…</p><p class="en fs-12">Listening… speak in <span data-bind="langEn">Bengali</span></p></div>
+      <button class="mic is-pulsing" data-go="11-didnt-catch" aria-label="Stop (demo: shows the didn't-catch screen)">
+        <img src="assets/mic-listen.svg" width="152" height="152" alt="">
+      </button>
+      <div class="card lh-135">
+        <p class="head w-m fs-18" data-bind="livePartial"></p>
+        <p class="en fs-12">Live words appear as you talk</p>
+      </div>
+    </div>
+    <footer class="footer"><button class="btn btn--primary" data-action="done-speaking"><span class="bn">বলা শেষ</span><span class="en">I’m done</span></button></footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 10 Thinking ===================== -->
+  <section class="screen" data-screen="10-thinking" data-title="10 Thinking">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:14px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="healthStepBn"></p><p class="en fs-11" data-bind="healthStepEn"></p></div>
+        <span class="kolam" data-kolam-live></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-22 lh-128" data-bind="questionBn"></h1><p class="en fs-13" data-bind="questionEn"></p></div>
+    </header>
+    <div class="body body--center" style="--gap:12px" aria-live="polite">
+      <div class="bi bi--center"><p class="head w-sb fs-22 lh-122">বুঝে নিচ্ছি…</p><p class="en fs-12">Understanding and writing it in English…</p></div>
+      <div class="mic is-pulsing"><img src="assets/mic-think.svg" width="152" height="152" alt=""></div>
+      <div class="card lh-135">
+        <p class="head w-m fs-18" data-bind="spokenText"></p>
+        <p class="en fs-12">What you said</p>
+      </div>
+    </div>
+    <footer class="footer" style="align-items:center;padding:8px 24px 24px">
+      <p class="en fs-12">কয়েক সেকেন্ড লাগবে · A few seconds</p>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 11 Didn't catch ===================== -->
+  <section class="screen" data-screen="11-didnt-catch" data-title="11 Didn't catch">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:14px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="healthStepBn"></p><p class="en fs-11" data-bind="healthStepEn"></p></div>
+        <span class="kolam" data-kolam-live></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-22 lh-128" data-bind="questionBn"></h1><p class="en fs-13" data-bind="questionEn"></p></div>
+    </header>
+    <div class="body body--center" style="--gap:12px">
+      <div class="mic"><img src="assets/mic-muted.svg" width="152" height="152" alt=""></div>
+      <div class="bi bi--center"><p class="head w-b fs-24 lh-122">দুঃখিত, ঠিক শুনতে পাইনি</p><p class="en fs-13">Sorry, I didn’t catch that</p></div>
+      <div class="bi bi--center"><p class="fs-16 lh-15">ফোনটা মুখের কাছে এনে আস্তে আস্তে আবার বলুন। চারপাশে শব্দ থাকলে টাইপও করতে পারেন।</p><p class="en fs-12">Hold the phone closer and speak slowly. If it’s noisy, you can type instead.</p></div>
+    </div>
+    <footer class="footer">
+      <button class="btn btn--primary" data-go="09-listening"><span class="bn">আবার বলি</span><span class="en">Say it again</span></button>
+      <button class="btn btn--secondary" data-go="12-type"><span class="bn">টাইপ করে দেব</span><span class="en">Type it instead</span></button>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 12 Type instead ===================== -->
+  <section class="screen" data-screen="12-type" data-title="12 Type instead">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:14px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="healthStepBn"></p><p class="en fs-11" data-bind="healthStepEn"></p></div>
+        <span class="kolam" data-kolam-live></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-22 lh-128" data-bind="questionBn"></h1><p class="en fs-13" data-bind="questionEn"></p></div>
+    </header>
+    <div class="body" style="--gap:10px;--pt:16px;--px:20px">
+      <label class="textfield">
+        <span class="w-sb fs-11 c-leaf" style="line-height:1.3">নিজের ভাষায় লিখুন · Type in your language</span>
+        <textarea id="typed-answer" rows="2">২০১৯ সালে বাঁ পায়ে অপারেশন</textarea>
+      </label>
+      <button class="btn btn--primary" data-action="typed-done"><span class="bn">এটাই ঠিক</span><span class="en">That’s it</span></button>
+    </div>
+    <!-- On-screen Bengali keyboard from the design. On a real phone the system keyboard is used instead. -->
+    <div class="keyboard" id="bn-keyboard" aria-hidden="true"></div>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 13 Read back ===================== -->
+  <section class="screen" data-screen="13-read-back" data-title="13 Read back">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:14px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="healthStepBn"></p><p class="en fs-11" data-bind="healthStepEn"></p></div>
+        <span class="kolam" data-kolam-live data-kolam-plus="1"></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-28 lh-122">ঠিক শুনেছি তো?</h1><p class="en fs-13">Did I hear you right?</p></div>
+      <button class="listen" data-action="listen-spoken">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">বাংলায় শুনুন</span><span class="en fs-11" style="line-height:1.3">Hear it in Bengali</span></span>
+      </button>
+    </header>
+    <div class="body" style="--gap:12px;--pt:20px">
+      <div class="card">
+        <p class="w-sb fs-12 c-ink6" style="line-height:1.3">আপনি বললেন · You said</p>
+        <p class="head w-m fs-18 lh-135" data-bind="spokenText"></p>
+      </div>
+      <div class="card card--leaf">
+        <p class="w-sb fs-12 c-leaf8" style="line-height:1.3">ফর্মে লেখা হবে · Goes on the form</p>
+        <span class="chip chip--yes"><i class="icon" data-icon="check" style="--size:14px"></i>Yes</span>
+        <p class="w-sb fs-17 lh-14" data-bind="englishText"></p>
+      </div>
+    </div>
+    <footer class="footer">
+      <button class="btn btn--primary" data-action="confirm-detail"><span class="bn">হ্যাঁ, ঠিক আছে</span><span class="en">Yes, that’s right</span></button>
+      <button class="btn btn--secondary" data-go="12-type"><span class="bn">বদলাতে চাই</span><span class="en">Change it</span></button>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 14 All answers ===================== -->
+  <section class="screen" data-screen="14-answers" data-title="14 All answers">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:12px;--pb:22px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">অংশ ২ শেষ</p><p class="en fs-11">Part II complete</p></div>
+        <span class="kolam" data-kolam="9"></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-26 lh-122">আপনার ৯টি উত্তর</h1><p class="en fs-13">Your 9 health answers</p></div>
+      <button class="listen" data-action="read-answers">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">সব পড়ে শোনাও</span><span class="en fs-11" style="line-height:1.3">Read them all to me</span></span>
+      </button>
+    </header>
+    <div class="body" style="--gap:4px;--pt:14px;--px:20px;--pb:4px">
+      <div class="rows rows--answers" id="answers-list"></div>
+    </div>
+    <footer class="footer"><button class="btn btn--primary" data-go="15-consent"><span class="bn">এগিয়ে যাই</span><span class="en">Continue</span></button></footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 15 Consent ===================== -->
+  <section class="screen" data-screen="15-consent" data-title="15 Consent">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:12px;--pb:22px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">সম্মতি</p><p class="en fs-11">Declaration</p></div>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-28 lh-122">আপনি কিসে রাজি হচ্ছেন?</h1><p class="en fs-13">What are you agreeing to?</p></div>
+      <button class="listen" data-action="listen" data-say="কাগজে সই করলে আপনার এই স্বাস্থ্য তথ্য তিন জায়গায় যাবে: সরকার, আপনার মালিক, আর আপনার এজেন্ট।">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">আবার শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen again</span></span>
+      </button>
+    </header>
+    <div class="body" style="--gap:12px;--pt:20px">
+      <div class="bi"><p class="w-sb fs-17" style="line-height:1.45">কাগজে সই করলে আপনার এই স্বাস্থ্য তথ্য তিন জায়গায় যাবে:</p><p class="en fs-12">When you sign the paper form, this health information goes to three places:</p></div>
+      <div class="recipients">
+        <div class="recipient"><span class="dot"><i class="icon" data-icon="gov"></i></span><div class="bi bi--center"><p class="head w-sb fs-14 lh-122">সরকার (MOM)</p><p class="en" style="font-size:10.5px">Ministry of Manpower</p></div></div>
+        <div class="recipient"><span class="dot"><i class="icon" data-icon="building"></i></span><div class="bi bi--center"><p class="head w-sb fs-14 lh-122">আপনার মালিক</p><p class="en" style="font-size:10.5px">Your employer</p></div></div>
+        <div class="recipient"><span class="dot"><i class="icon" data-icon="brief"></i></span><div class="bi bi--center"><p class="head w-sb fs-14 lh-122">আপনার এজেন্ট</p><p class="en" style="font-size:10.5px">Your employment agent</p></div></div>
+      </div>
+      <div class="tip" style="padding:14px;border-radius:18px;gap:12px">
+        <i class="icon" data-icon="pen"></i>
+        <div class="bi"><p class="w-m fs-15 lh-15">সই করবেন আপনি নিজে, কাগজে। বন্ধু কিছু জমা দেয় না।</p><p class="en fs-12">You sign it yourself, on paper. Bondhu submits nothing.</p></div>
+      </div>
+      <div class="bi"><p class="fs-14 lh-15">প্রশ্ন থাকলে ক্লিনিকের কর্মী বা MWC-কে জিজ্ঞেস করুন।</p><p class="en fs-11">Questions? Ask the clinic staff or the Migrant Workers’ Centre.</p></div>
+    </div>
+    <footer class="footer"><button class="btn btn--primary" data-go="16-sheet"><span class="bn">বুঝেছি</span><span class="en">I understand</span></button></footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 16 Answer sheet ===================== -->
+  <section class="screen" data-screen="16-sheet" data-title="16 Answer sheet">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:10px;--pb:18px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122">উত্তর-পত্র</p><p class="en fs-11">Answer sheet</p></div>
+        <span class="kolam" data-kolam="9"></span>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-22 lh-122">আপনার উত্তর-পত্র তৈরি</h1><p class="en fs-13">Your answer sheet is ready</p></div>
+    </header>
+    <div class="body" style="--gap:0px;--pt:14px;--px:16px;--pb:6px">
+      <article class="sheet-doc" id="answer-sheet"></article>
+    </div>
+    <footer class="footer" style="padding:8px 20px">
+      <button class="btn btn--primary" data-go="17-volunteer"><span class="bn">স্বেচ্ছাসেবককে দেখাই</span><span class="en">Show a volunteer</span></button>
+      <div class="actions">
+        <button class="action" data-action="print">
+          <i class="icon" data-icon="print" style="--size:18px"></i>
+          <span class="bi" style="width:auto"><span class="head w-sb fs-14 lh-122">প্রিন্ট</span><span class="en fs-10">Print</span></span>
+        </button>
+        <button class="action action--erase" data-action="erase">
+          <i class="icon" data-icon="trash" style="--size:18px"></i>
+          <span class="bi" style="width:auto"><span class="head w-sb fs-14 lh-122">সব মুছে ফেলুন</span><span class="en fs-10">Erase everything</span></span>
+        </button>
+      </div>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 17 Volunteer check (English) ===================== -->
+  <section class="screen" data-screen="17-volunteer" data-title="17 Volunteer check" lang="en">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field field--leaf on-dark" style="--gap:10px;--pb:20px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-16 lh-122">Helper check</p><p class="en fs-11">For NGO volunteers · English</p></div>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-24 lh-122" data-bind="volunteerTitle">2 things need your eye</h1><p class="en fs-13">Everything else matches the worker’s documents.</p></div>
+    </header>
+    <div class="body" style="--gap:10px;--pt:16px;--px:20px">
+      <div class="card card--kumkum" style="padding:14px;border-radius:18px" data-show="dobFixed">
+        <div class="note" style="align-items:center;gap:8px"><i class="icon c-kumkum" data-icon="flag" style="--size:18px"></i><p class="head w-sb fs-16" style="line-height:1.25">Date of birth was corrected</p></div>
+        <p class="fs-13 c-ink6 lh-14">Card photo read <span data-bind="scannedDob">14-03-2016</span> (age 10).</p>
+        <p class="w-sb fs-13 lh-14">Worker said 1996 by voice. Please check against the passport.</p>
+      </div>
+      <div class="card card--turmeric" style="padding:14px;border-radius:18px" data-show="hasDetail">
+        <div class="note" style="align-items:center;gap:8px"><i class="icon" data-icon="pencil" style="--size:18px"></i><p class="head w-sb fs-16" style="line-height:1.25">Q9 detail, translated from speech</p></div>
+        <p class="head w-sb fs-15 lh-14" data-bind="spokenText"></p>
+        <p class="w-sb fs-13 lh-14">→ <span data-bind="englishText"></span></p>
+        <p class="fs-13 c-ink6 lh-14">Confirm the wording with the worker before they copy it.</p>
+      </div>
+      <div class="card" style="flex-direction:row;align-items:center;gap:10px;padding:12px 14px;border-radius:18px">
+        <span class="dot bg-leaf" style="--d:28px"><i class="icon" data-icon="check" style="--size:16px"></i></span>
+        <p class="fs-13 lh-14" style="flex:1">15 answers match documents or were confirmed by read-back.</p>
+      </div>
+      <div class="note" style="gap:8px">
+        <i class="icon c-leaf" data-icon="shield" style="--size:16px"></i>
+        <p class="fs-12 c-ink6 lh-135">Nothing leaves this phone. Hand it back to the worker when done.</p>
+      </div>
+    </div>
+    <footer class="footer"><button class="btn btn--primary" data-back><span class="bn">Checked, hand back</span><span class="en">দেখা হয়েছে, ফেরত দিন</span></button></footer>
+    <div class="gesture"></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<!-- Desktop-only helper to jump between screens while demoing / building -->
+<aside class="dev-panel" aria-label="Screen list">
+  <h2>Bondhu screens</h2>
+  <p>Click through the phone like the Figma prototype, or jump to any screen here. All data is mock.</p>
+  <ol id="screen-list"></ol>
+</aside>
+
+<script src="js/icons.js"></script>
+<script src="js/mock-data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
