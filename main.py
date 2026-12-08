@@ -11,12 +11,12 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
-INPUT_DIR = Path("input")
-OUTPUT_DIR = Path("output")
+INPUT_DIR = BASE_DIR / "input"
+OUTPUT_DIR = BASE_DIR / "output"
 MIME = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 
 
@@ -52,47 +52,57 @@ Rules:
 6. Do not fill in answers. Do not give advice.
 """
 
-OUTPUT_DIR.mkdir(exist_ok=True)
+def main() -> None:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("Missing GEMINI_API_KEY in .env")
 
-for path in sorted(INPUT_DIR.iterdir()):
-    if path.suffix.lower() not in MIME:
-        continue
-    print(f"\n=== {path.name} ({MODEL}) ===")
+    client = genai.Client(api_key=api_key)
+    OUTPUT_DIR.mkdir(exist_ok=True)
 
-    form_part = types.Part.from_bytes(data=path.read_bytes(), mime_type=MIME[path.suffix.lower()])
-    start = time.time()
-    result = None
+    for path in sorted(INPUT_DIR.iterdir()):
+        if path.suffix.lower() not in MIME:
+            continue
+        print(f"\n=== {path.name} ({MODEL}) ===")
 
-    for attempt in range(3):  # retry only when Google is busy
-        try:
-            result = client.models.generate_content(
-                model=MODEL,
-                contents=[form_part, gemini_txt],
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=FormStructure,
-                    temperature=0,
-                ),
-            )
-            break
-        except errors.APIError as e:
-            print(f"  error {e.code}: {str(e)[:100]}")
-            if e.code not in (429, 503):
+        form_part = types.Part.from_bytes(data=path.read_bytes(), mime_type=MIME[path.suffix.lower()])
+        start = time.time()
+        result = None
+
+        for attempt in range(3):  # retry only when Google is busy
+            try:
+                result = client.models.generate_content(
+                    model=MODEL,
+                    contents=[form_part, gemini_txt],
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=FormStructure,
+                        temperature=0,
+                    ),
+                )
                 break
-            print(f"  retry {attempt + 1}/3 in 3s...")
-            time.sleep(3)
+            except errors.APIError as e:
+                print(f"  error {e.code}: {str(e)[:100]}")
+                if e.code not in (429, 503):
+                    break
+                print(f"  retry {attempt + 1}/3 in 3s...")
+                time.sleep(3)
 
-    if result is None:
-        print("  FAILED")
-        continue
+        if result is None:
+            print("  FAILED")
+            continue
 
-    seconds = round(time.time() - start, 1)
-    form = result.parsed or FormStructure.model_validate_json(result.text)
+        seconds = round(time.time() - start, 1)
+        form = result.parsed or FormStructure.model_validate_json(result.text)
 
-    print(f"  {form.form_title}: {len(form.fields)} fields, {seconds}s")
-    for f in sorted(form.fields, key=lambda x: x.order):
-        dep = f"  [{f.depends_on}]" if f.depends_on else ""
-        print(f"  {f.order:>3}  {f.filled_by:<7} {f.section:<10} {f.label_en}{dep}")
+        print(f"  {form.form_title}: {len(form.fields)} fields, {seconds}s")
+        for f in sorted(form.fields, key=lambda x: x.order):
+            dep = f"  [{f.depends_on}]" if f.depends_on else ""
+            print(f"  {f.order:>3}  {f.filled_by:<7} {f.section:<10} {f.label_en}{dep}")
 
-    out = {"model": MODEL, "seconds": seconds, **form.model_dump()}
-    (OUTPUT_DIR / f"{path.stem}.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+        out = {"model": MODEL, "seconds": seconds, **form.model_dump()}
+        (OUTPUT_DIR / f"{path.stem}.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

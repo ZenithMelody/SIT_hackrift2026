@@ -1,3 +1,8 @@
 google-genai
 python-dotenv
 pydantic
+pymupdf
+numpy
+reportlab
+xml.sax.saxutils
+EasyOCR

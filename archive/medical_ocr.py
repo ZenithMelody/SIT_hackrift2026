@@ -63,8 +63,6 @@ def extract_pdf_text(pdf_path):
     return extracted_pages
 
 
-import time
-from deep_translator import GoogleTranslator
 
 translator = GoogleTranslator(
     source="en",

@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bondhu | Your Friend for Every Form</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <header class="navbar">
+        <a href="#home" class="logo">🌱 Bondhu</a>
+
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+        </nav>
+
+        <a href="#start" class="nav-button">Get Started</a>
+    </header>
+
+
+    <!-- HERO SECTION -->
+    <main>
+        <section class="hero" id="home">
+
+            <div class="hero-content">
+                <span class="eyebrow">YOUR FRIEND FOR EVERY FORM</span>
+
+                <h1>
+                    Every form feels easier
+                    <span>with a friend.</span>
+                </h1>
+
+                <p>
+                    Meet Bondhu, your friendly form assistant.
+                    Understand forms in your preferred language,
+                    answer with confidence, and let Bondhu help
+                    you prepare your English answers.
+                </p>
+
+                <a href="#start" class="primary-button">Get Started →</a>
+
+                <div class="trust-text">
+                    🔒 Your information stays under your control.
+                </div>
+            </div>
+
+
+            <!-- LANGUAGE SELECTION CARD -->
+            <div class="hero-card" id="start">
+
+                <div class="card-icon">👋</div>
+
+                <h2>Let's get started!</h2>
+
+                <p>First, choose the language you're most comfortable with.</p>
+
+                <label class="language-label">Choose your language</label>
+
+                <div class="language-grid">
+
+                    <button class="language-option" type="button" data-language="English">
+                        <span class="language-flag">🇬🇧</span>
+                        <span class="language-name">English</span>
+                        <span class="native-name">English</span>
+                    </button>
+
+                    <button class="language-option" type="button" data-language="Bengali">
+                        <span class="language-flag">🇧🇩</span>
+                        <span class="language-name">Bengali</span>
+                        <span class="native-name">বাংলা</span>
+                    </button>
+
+                    <button class="language-option" type="button" data-language="Tamil">
+                        <span class="language-flag">🇮🇳</span>
+                        <span class="language-name">Tamil</span>
+                        <span class="native-name">தமிழ்</span>
+                    </button>
+
+                    <button class="language-option" type="button" data-language="Burmese">
+                        <span class="language-flag">🇲🇲</span>
+                        <span class="language-name">Burmese</span>
+                        <span class="native-name">မြန်မာ</span>
+                    </button>
+
+                    <button class="language-option" type="button" data-language="Mandarin">
+                        <span class="language-flag">🇨🇳</span>
+                        <span class="language-name">Mandarin</span>
+                        <span class="native-name">中文</span>
+                    </button>
+
+                    <button class="language-option" type="button" data-language="Hindi">
+                        <span class="language-flag">🇮🇳</span>
+                        <span class="language-name">Hindi</span>
+                        <span class="native-name">हिन्दी</span>
+                    </button>
+
+                </div>
+
+                <button id="startButton" class="start-button" type="button">
+                    Start Now →
+                </button>
+
+                <p class="card-footer">You can change your language later.</p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FORM UPLOAD SECTION -->
+        <section class="upload-section" id="upload-section" hidden>
+
+            <div class="upload-header">
+
+                <span class="eyebrow">STEP 1 OF 3</span>
+
+                <div class="progress-track">
+                    <div class="progress-fill"></div>
+                </div>
+
+                <h1>Let's understand your form.</h1>
+
+                <p>
+                    Upload your document and Bondhu will guide you
+                    through each question in your preferred language.
+                </p>
+
+            </div>
+
+
+            <div class="upload-container">
+
+                <h2>Upload your form</h2>
+
+                <p class="upload-description">
+                    Select a form from your device to get started.
+                </p>
+
+
+                <!-- FILE UPLOAD -->
+                <label for="formFile" class="upload-box" id="uploadBox">
+
+                    <div class="upload-icon">📄</div>
+
+                    <h3>Drop your file here</h3>
+
+                    <p>or click below to browse your files</p>
+
+                    <span class="browse-button">Choose a file</span>
+
+                    <small>Supported formats: PDF, JPG, PNG · Maximum 10 MB</small>
+
+                </label>
+
+                <input
+                    type="file"
+                    id="formFile"
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    hidden
+                >
+
+
+                <!-- SELECTED FILE INFORMATION -->
+                <div id="fileInfo" class="file-info" hidden>
+
+                    <span class="file-icon">📎</span>
+
+                    <div class="file-details">
+                        <strong id="fileName"></strong>
+                        <small id="fileSize"></small>
+                    </div>
+
+                    <button
+                        id="removeFile"
+                        class="remove-button"
+                        type="button"
+                        aria-label="Remove selected file"
+                    >
+                        ✕
+                    </button>
+
+                </div>
+
+
+                <div class="upload-divider">
+                    <span>OR</span>
+                </div>
+
+                <button id="translateButton" class="start-button" type="button">Translate My Form</button>
+
+                <p id="translationStatus"></p>
+
+                <div id="translationResults"></div>
+
+                <!-- DEMO FORM -->
+                <div class="demo-card">
+
+                    <div class="demo-icon">📋</div>
+
+                    <div class="demo-content">
+
+                        <h3>Try our demo form</h3>
+
+                        <p>
+                            Not ready to upload?
+                            Explore Bondhu with a sample medical registration form.
+                        </p>
+
+                        <button
+                            id="demoButton"
+                            class="demo-button"
+                            type="button"
+                        >
+                            Use Demo Form →
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <p class="upload-notice">
+                    🔒 Your information stays under your control.
+                    Nothing will be submitted automatically.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FEATURES SECTION -->
+        <section class="features-section" id="features">
+
+            <div class="section-heading">
+                <span class="eyebrow">WHAT BONDHU CAN DO</span>
+                <h2>Forms made simpler for everyone.</h2>
+                <p>Get the support you need, one question at a time.</p>
+            </div>
+
+            <div class="features-grid">
+
+                <div class="feature-card">
+                    <div class="feature-icon">🌍</div>
+                    <h3>Your Language, Your Choice</h3>
+                    <p>Understand form questions in a language you're comfortable with.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🎙️</div>
+                    <h3>Voice or Text</h3>
+                    <p>Answer questions by speaking or typing your response.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h3>AI Assistance</h3>
+                    <p>Get simple explanations and guidance for difficult questions.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">📄</div>
+                    <h3>Ready-to-Use Answers</h3>
+                    <p>Prepare an English answer sheet that you can review and copy.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- HOW IT WORKS SECTION -->
+        <section class="how-section" id="how-it-works">
+
+            <div class="section-heading">
+                <span class="eyebrow">HOW IT WORKS</span>
+                <h2>Four simple steps.</h2>
+            </div>
+
+            <div class="steps-grid">
+
+                <div class="step-card">
+                    <span class="step-number">01</span>
+                    <h3>Choose your language</h3>
+                    <p>Select the language you're most comfortable with.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-number">02</span>
+                    <h3>Upload your form</h3>
+                    <p>Upload a document or try our sample form.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-number">03</span>
+                    <h3>Answer with Bondhu</h3>
+                    <p>Understand each question and provide your answers.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-number">04</span>
+                    <h3>Review your answers</h3>
+                    <p>Check your prepared English answers before using them.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <a href="#home" class="logo">🌱 Bondhu</a>
+        <p>Making forms easier, one conversation at a time.</p>
+        <small>© 2026 Bondhu. Built with care.</small>
+    </footer>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>

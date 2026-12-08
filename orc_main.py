@@ -6,7 +6,6 @@ import sys
 import time
 import uuid
 from pathlib import Path
-from typing import Iterable
 
 import pymupdf
 import numpy as np
@@ -79,12 +78,12 @@ class AzureTranslator:
         self.region = os.getenv("AZURE_TRANSLATOR_REGION", "").strip()
         self.session = requests.Session()
 
-    def translate_batch(self, texts: list[str]) -> list[str]:
+    def translate_batch(self, texts:list[str], target_language: str = "zh-Hans") -> list[str]:
         if not texts:
             return []
 
         url = f"{self.endpoint}/translate"
-        params = {"api-version": "3.0", "from": "en", "to": "zh-Hans"}
+        params = {"api-version": "3.0", "from": "en", "to": target_language}
         headers = {
             "Ocp-Apim-Subscription-Key": self.key,
             "Content-Type": "application/json; charset=UTF-8",
@@ -135,18 +134,21 @@ class AzureTranslator:
 
         raise RuntimeError("Translation failed after retries.")
 
-    def translate(self, text: str) -> str:
+    def translate(self,text: str,target_language: str = "zh-Hans") -> str:
         chunks = split_text(text)
         translated: list[str] = []
 
-        # Batch several text elements into one API call, staying well below
-        # the service's request-size limit.
         batch: list[str] = []
         batch_chars = 0
 
         for chunk in chunks:
-            if batch and (len(batch) >= 20 or batch_chars + len(chunk) > 30000):
-                translated.extend(self.translate_batch(batch))
+            if batch and (
+                len(batch) >= 20
+                or batch_chars + len(chunk) > 30000
+            ):
+                translated.extend(
+                    self.translate_batch(batch, target_language)
+                )
                 batch = []
                 batch_chars = 0
 
@@ -154,9 +156,27 @@ class AzureTranslator:
             batch_chars += len(chunk)
 
         if batch:
-            translated.extend(self.translate_batch(batch))
+            translated.extend(
+                self.translate_batch(batch, target_language)
+            )
 
         return "\n".join(translated)
+
+_OCR_READER = None
+
+
+def _get_ocr_reader():
+    global _OCR_READER
+    if _OCR_READER is None:
+        try:
+            import easyocr
+            _OCR_READER = easyocr.Reader(["en"], gpu=False)
+        except Exception as exc:
+            raise RuntimeError(
+                "EasyOCR could not start. Install it with `pip install easyocr` "
+                f"or run with --no-ocr for text-based PDFs. Details: {exc}"
+            ) from exc
+    return _OCR_READER
 
 
 def extract_pages(pdf_path: Path, use_ocr: bool = True) -> list[tuple[str, str]]:
@@ -175,16 +195,13 @@ def extract_pages(pdf_path: Path, use_ocr: bool = True) -> list[tuple[str, str]]
 
             print(f"  Page {page_index + 1}: little/no embedded text; running OCR...")
             if ocr_reader is None:
-                try:
-                    import easyocr
-                    ocr_reader = easyocr.Reader(["en"], gpu=False)
-                except Exception as exc:
-                    raise RuntimeError(
-                        "EasyOCR could not start. Install it with `pip install easyocr` "
-                        f"or run with --no-ocr for text-based PDFs. Details: {exc}"
-                    ) from exc
+                ocr_reader = _get_ocr_reader()
 
-            pix = page.get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
+            pix = page.get_pixmap(
+                matrix=pymupdf.Matrix(2, 2),
+                colorspace=pymupdf.csRGB,
+                alpha=False,
+            )
             image = np.frombuffer(pix.samples, dtype=np.uint8)
             image = image.reshape(pix.height, pix.width, pix.n)
             if pix.n == 4:
