@@ -205,7 +205,7 @@
       <div id="scan-wip" hidden>
         <div class="topbar" style="margin-bottom:8px">
           <span class="dot bg-turmeric" style="--d:40px"><i class="icon" data-icon="info"></i></span>
-          <div class="bi"><p class="head w-sb fs-18 lh-122">এই ফর্মটি এখনো তৈরি হচ্ছে (WIP)</p><p class="en fs-12">Form not supported yet (WIP)</p></div>
+          <div class="bi"><p class="head w-sb fs-18 lh-122" id="scan-wip-head-bn">এই ফর্মটি এখনো তৈরি হচ্ছে (WIP)</p><p class="en fs-12" id="scan-wip-head-en">Form not supported yet (WIP)</p></div>
         </div>
         <div class="wip-banner wip-banner--warn" style="margin-bottom:10px">
           <div class="bi">
@@ -248,6 +248,7 @@
     </div>
     <footer class="footer">
       <button class="btn btn--primary" data-action="start-guide"><span class="bn">ধাপে ধাপে নির্দেশিকা দেখুন</span><span class="en">Start step-by-step guide</span></button>
+      <button class="btn btn--secondary" data-action="start-voice" data-show="voiceReady"><span class="bn">মুখে বলে উত্তর তৈরি করি</span><span class="en">Prepare my answers by voice</span></button>
       <button class="btn btn--quiet" data-go="02a-choose"><span class="bn">অন্য ফর্ম দিন</span><span class="en">Choose another form</span></button>
     </footer>
     <div class="gesture"></div>
@@ -309,7 +310,7 @@
 
       <!-- Prev / Next buttons -->
       <div class="guide-nav">
-        <button class="btn btn--quiet" id="guide-prev-btn" data-action="guide-prev">
+        <button class="btn btn--secondary" id="guide-prev-btn" data-action="guide-prev">
           <span class="bn">← আগের ধাপ</span><span class="en">Previous</span>
         </button>
         <button class="btn btn--primary" id="guide-next-btn" data-action="guide-next">

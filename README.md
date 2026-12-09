@@ -24,7 +24,7 @@ Bondhu ("friend" in Bengali) helps migrant workers in Singapore understand offic
    ```
    *(Minimum required to run the web app: `fastapi`, `uvicorn`, `python-multipart`, `google-genai`, `pydantic`, `python-dotenv`, `requests`.)*
 
-2. Configure `.env`:
+2. Configure `.env`: copy `.env.example`, name the copy `.env` (same folder), and fill in your keys. `.env` is git-ignored, so it never gets uploaded.
    - `GEMINI_API_KEY` and `GEMINI_MODEL` (or `GEMINI_MODELS`) for live Gemini form extraction
    - `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION`, and `AZURE_TRANSLATOR_ENDPOINT` for Bengali translation via XY's `AzureTranslator`
 
@@ -34,3 +34,15 @@ Bondhu ("friend" in Bengali) helps migrant workers in Singapore understand offic
    ```
    - Main Bondhu UI: http://localhost:8000/ (redirects to `/bondhu/`)
    - XY's original web UI: http://localhost:8000/legacy/
+
+## Demo flow (the story)
+1. Language → promises → **choose a form**: tap the MOM demo form, take a photo, or upload a photo/PDF.
+2. **Your part** of the form, then the **step-by-step guide** (what each line means, in Bengali).
+3. On the guide's last step, **Prepare answers** (or "Prepare my answers by voice" on the Your part screen) leads into the voice flow: scan work permit → check details → 9 health questions by voice → read-back → all answers → consent → **printable English answer sheet** → **volunteer check**. The worker copies the sheet onto the real form; Bondhu never submits anything.
+   (The voice flow is written for the MOM medical form and still uses sample data for the card scan and speech.)
+
+## Notes for the demo
+- **No internet / no keys?** Double-click `public/bondhu/index.html` to open the whole flow with sample data.
+- The MOM demo button uses the saved copy in `output/medical-blank.json`, so it does not need Gemini. Without an Azure key the guide shows in English with a note.
+- A real photo or PDF goes to Gemini (about 10–30 seconds). Use JPG, PNG or PDF (iPhone HEIC photos are not accepted). If Gemini fails, a file whose name contains "medical" or "pass" falls back to the saved copy.
+- "Listen" uses the computer's own voices. If no Bengali voice is available, the app says so. Microsoft Edge usually has online Bengali (Bangla) voices, so try the demo in Edge if Chrome stays quiet.

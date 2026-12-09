@@ -91,15 +91,28 @@
     /** "Listen" buttons: read text aloud in the worker's language. */
     async speak(text, lang = 'bn') {
       const voiceLang = { bn: 'bn-IN', ta: 'ta-IN', my: 'my-MM', 'zh-Hans': 'zh-CN', hi: 'hi-IN', en: 'en-GB' }[lang] || 'bn-IN';
-      if ('speechSynthesis' in window) {
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = voiceLang;
-        const hasVoice = speechSynthesis.getVoices().some((v) => v.lang.startsWith(voiceLang.slice(0, 2)));
-        speechSynthesis.speak(u);
-        return { played: true, hasVoice };
+      if (!('speechSynthesis' in window)) return { played: false, hasVoice: false };
+      // Chrome loads its voice list a moment after the page opens, so wait for it once.
+      let voices = speechSynthesis.getVoices();
+      if (!voices.length) {
+        await new Promise((resolve) => {
+          speechSynthesis.addEventListener('voiceschanged', resolve, { once: true });
+          setTimeout(resolve, 1200);
+        });
+        voices = speechSynthesis.getVoices();
       }
-      return { played: false, hasVoice: false };
+      const prefix = voiceLang.slice(0, 2).toLowerCase();
+      const voice = voices.find((v) => v.lang.replace('_', '-').toLowerCase() === voiceLang.toLowerCase())
+        || voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+      // No voice for this language: stay quiet and let the app say so, instead of
+      // reading Bengali text with an English voice (or silently doing nothing).
+      if (!voice) return { played: false, hasVoice: false };
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = voice.lang;
+      u.voice = voice;
+      speechSynthesis.speak(u);
+      return { played: true, hasVoice: true };
     },
   };
 })();

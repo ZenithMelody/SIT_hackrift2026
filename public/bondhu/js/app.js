@@ -56,6 +56,8 @@
   const language = () => state.languages.find((l) => l.code === state.lang) || state.languages[0];
   const activeGuide = () => state.guide || MOCK.offlineGuides.medical;
   const answeredCount = () => state.answers.filter(Boolean).length;
+  // The voice answers (screens 04–17) are written for the MOM medical form only.
+  const voiceReady = () => (activeGuide().form_key || 'medical') === 'medical';
 
   function summaryAnswers() {
     return state.answers.map((a, i) => a || (i === MOCK.health.length - 1
@@ -97,6 +99,7 @@
       guideStepEn: `Step ${stepNum} of ${totalSteps}`,
       advisoryBn: isBn ? (g.advisory_notice_translated || g.advisory_notice_en) : g.advisory_notice_en,
       advisoryEn: g.advisory_notice_en,
+      voiceReady: voiceReady(),
 
       // Preserved bindings for screens 05–17
       scannedDob: MOCK.cardScan.dob,
@@ -215,6 +218,7 @@
     } catch (err) {
       state.scanMode = 'wip';
       state.wipInfo = {
+        kind: 'error',
         title: 'Could not read form',
         message: err.message || 'Please check that the backend is running and try again.',
       };
@@ -236,6 +240,7 @@
     } catch (err) {
       state.scanMode = 'wip';
       state.wipInfo = {
+        kind: 'error',
         title: 'Demo form unavailable',
         message: err.message || 'Could not load demo form.',
       };
@@ -358,6 +363,9 @@
     if (state.scanMode === 'wip' && state.wipInfo) {
       $('#scan-wip-title').textContent = state.wipInfo.title;
       $('#scan-wip-msg').textContent = state.wipInfo.message;
+      const isError = state.wipInfo.kind === 'error';
+      $('#scan-wip-head-bn').textContent = isError ? 'ফর্মটি পড়া যায়নি' : 'এই ফর্মটি এখনো তৈরি হচ্ছে (WIP)';
+      $('#scan-wip-head-en').textContent = isError ? "Couldn't read the form" : 'Form not supported yet (WIP)';
     }
   }
 
@@ -465,9 +473,11 @@
     prevBtn.disabled = state.guideStep === 0;
     prevBtn.style.opacity = state.guideStep === 0 ? '0.45' : '1';
     const isLast = state.guideStep === steps.length - 1;
-    nextBtn.innerHTML = isLast
-      ? '<span class="bn">সম্পন্ন ✓</span><span class="en">Done</span>'
-      : '<span class="bn">পরের ধাপ →</span><span class="en">Next step</span>';
+    nextBtn.innerHTML = !isLast
+      ? '<span class="bn">পরের ধাপ →</span><span class="en">Next step</span>'
+      : voiceReady()
+        ? '<span class="bn">উত্তর তৈরি করি</span><span class="en">Prepare answers →</span>'
+        : '<span class="bn">সম্পন্ন ✓</span><span class="en">Done</span>';
 
     // All steps overview list
     const toggleBtn = $('#guide-toggle-all-btn');
@@ -683,6 +693,15 @@
   }
 
   /* ---------- Health flow (preserved) ---------- */
+  function startVoice() {
+    state.q = 0;
+    state.askDetail = false;
+    state.answers = Array(MOCK.health.length).fill(null);
+    state.spoken = '';
+    state.english = '';
+    go('04-scan-card');
+  }
+
   function nextQuestion() {
     state.askDetail = false;
     state.spoken = '';
@@ -713,7 +732,11 @@
   async function say(text, btn) {
     if (btn) { btn.classList.add('is-playing'); setTimeout(() => btn.classList.remove('is-playing'), 1800); }
     const r = await API.speak(text, state.lang);
-    if (!r.hasVoice) toast('No voice for this language on this device yet. Azure Text-to-Speech can be wired in api.js.');
+    if (!r.hasVoice) {
+      toast(state.lang === 'bn'
+        ? 'এই কম্পিউটারে বাংলা কণ্ঠ নেই · This computer has no Bengali voice installed'
+        : 'This computer has no voice for this language');
+    }
   }
 
   function escapeHtml(s) {
@@ -765,10 +788,15 @@
       if (state.guideStep < total - 1) {
         state.guideStep += 1;
         render($('.screen[data-screen="03b-guide"]'));
+      } else if (voiceReady()) {
+        // Story: guide first, then prepare the answers by voice.
+        startVoice();
       } else {
-        toast('সব ধাপ দেখা হয়েছে · You reached the last step of the guide!');
+        go('03-your-part');
+        toast('সব ধাপ দেখা হয়েছে · You have seen every step');
       }
     },
+    'start-voice': () => startVoice(),
     'toggle-all-steps': () => {
       state.showAllSteps = !state.showAllSteps;
       renderGuideScreen();

@@ -52,6 +52,17 @@ ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
+def _gemini_error_detail(err: Exception) -> str:
+    """Plain-words reason for a failed Gemini call, shown in the Bondhu UI."""
+    text = str(err)
+    if "GEMINI_API_KEY" in text:
+        return (
+            "The Gemini key is not set up on this computer. Add GEMINI_API_KEY "
+            "to the .env file in the main project folder, then restart the server."
+        )
+    return f"Could not read the form with Gemini right now: {text}"
+
+
 @app.get("/api/health")
 def health_check():
     return {
@@ -110,10 +121,14 @@ def demo_form(
         sample_pdf = ROOT_DIR / SUPPORTED_FORMS[form_key]["sample_input"]
         if not sample_pdf.exists():
             raise HTTPException(status_code=404, detail="Sample form file not found.")
-        form_struct, _ = extract_form_structure(
-            data=sample_pdf.read_bytes(),
-            mime_type=MIME[sample_pdf.suffix.lower()],
-        )
+        try:
+            form_struct, _ = extract_form_structure(
+                data=sample_pdf.read_bytes(),
+                mime_type=MIME[sample_pdf.suffix.lower()],
+            )
+        except Exception as gemini_err:
+            logger.warning("Demo form extraction failed: %s", gemini_err)
+            raise HTTPException(status_code=503, detail=_gemini_error_detail(gemini_err))
         source = "gemini_live"
 
     return build_step_guide(
@@ -193,8 +208,8 @@ async def recognize_form(
             form_struct = load_cached_form_json(fallback_key) if fallback_key else None
             if form_struct is None:
                 raise HTTPException(
-                    status_code=502,
-                    detail=f"Could not read the form with Gemini right now: {gemini_err}",
+                    status_code=503 if "GEMINI_API_KEY" in str(gemini_err) else 502,
+                    detail=_gemini_error_detail(gemini_err),
                 )
             source = "cached_fallback"
 
