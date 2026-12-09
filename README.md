@@ -22,7 +22,7 @@ Bondhu ("friend" in Bengali) helps migrant workers in Singapore understand offic
    ```bash
    python -m pip install -r requirements.txt
    ```
-   *(Minimum required to run the web app: `fastapi`, `uvicorn`, `python-multipart`, `google-genai`, `pydantic`, `python-dotenv`, `requests`.)*
+   *(This is everything the Bondhu web app and form scanning need. XY's OCR/PDF extras (EasyOCR etc.) are in `requirements-ocr.txt` and only needed for the `/legacy/` page's translate-a-PDF feature.)*
 
 2. Configure `.env`: copy `.env.example`, name the copy `.env` (same folder), and fill in your keys. `.env` is git-ignored, so it never gets uploaded.
    - `GEMINI_API_KEY` and `GEMINI_MODEL` (or `GEMINI_MODELS`) for live Gemini form extraction

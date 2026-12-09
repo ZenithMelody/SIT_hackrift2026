@@ -1,3 +1,4 @@
+# What the Bondhu web app needs (server + Gemini + Azure Translator).
 fastapi
 uvicorn
 python-multipart
@@ -5,7 +6,3 @@ google-genai
 python-dotenv
 pydantic
 requests
-pymupdf
-numpy
-reportlab
-easyocr
