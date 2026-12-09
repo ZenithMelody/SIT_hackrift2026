@@ -1,0 +1,24 @@
+# Render setup for the Bondhu demo (one free web service).
+# Keys are NOT stored here: add them in the Render dashboard under Environment.
+services:
+  - type: web
+    name: bondhu
+    runtime: python
+    plan: free
+    branch: jetUI
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AZURE_TRANSLATOR_ENDPOINT
+        value: https://api.cognitive.microsofttranslator.com
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AZURE_TRANSLATOR_KEY
+        sync: false
+      - key: AZURE_TRANSLATOR_REGION
+        sync: false
