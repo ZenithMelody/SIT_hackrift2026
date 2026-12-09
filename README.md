@@ -13,8 +13,8 @@ Bondhu ("friend" in Bengali) helps migrant workers in Singapore understand offic
   - Dependant's / Long-Term Visit Pass Application Form (`visit_pass`)
   - Any other detected form triggers a clear **WIP** notice. To add a new form later, append one entry to `SUPPORTED_FORMS` in `backend/form_registry.py`.
 - **Supported languages (for now):**
-  - Active: **Bengali (`bn`)** and **English (`en`)**
-  - WIP (prompts user when selected): **Tamil (`ta`)**, **Burmese (`my`)**, **Mandarin (`zh-Hans`)**, **Hindi (`hi`)**. To enable any language later, flip `"status": "wip"` → `"active"` in `LANGUAGE_CONFIG` in `backend/form_registry.py`.
+  - Active: **Bengali (`bn`)**, **Mandarin / Simplified Chinese (`zh-Hans`)** and **English (`en`)**. The app's own words are written in Bengali in `index.html`; Chinese comes from `public/bondhu/js/i18n-zh.js` (swapped in when 中文 is picked).
+  - WIP (prompts user when selected): **Tamil (`ta`)**, **Burmese (`my`)**, **Hindi (`hi`)**. To enable any language later, flip `"status": "wip"` → `"active"` in `LANGUAGE_CONFIG` in `backend/form_registry.py`.
 
 ## Quick Start
 

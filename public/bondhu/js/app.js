@@ -12,7 +12,7 @@
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
   const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
-  const toBn = (n) => String(n).replace(/\d/g, (d) => BN_DIGITS[d]);
+  const toBn = (n) => (state.lang === 'bn' ? String(n).replace(/\d/g, (d) => BN_DIGITS[d]) : String(n));
 
   const FIELD_TYPE_LABELS = {
     text: { bn: 'লিখুন', en: 'Text' },
@@ -26,6 +26,7 @@
   /* ---------- State (lives only in memory: "nothing is saved") ---------- */
   const fresh = () => ({
     lang: 'bn',
+    nativeLang: 'bn',          // language of the app's own words: 'bn' or 'zh-Hans'
     languages: MOCK.languages.map((l) => ({ ...l })),
     history: [],               // [{ id, q }]
 
@@ -94,7 +95,8 @@
   const toDMY = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : iso || '');
 
   function prefillSampleAnswers(guide) {
-    const sample = (MOCK.sampleAnswers || {})[guide.form_key];
+    const sets = state.nativeLang === 'zh-Hans' ? MOCK.sampleAnswersZh : MOCK.sampleAnswers;
+    const sample = (sets || {})[guide.form_key];
     if (!sample) return;
     (guide.steps || []).forEach((step) => {
       const s = sample[step.label_en];
@@ -115,7 +117,7 @@
   function view() {
     const q = question();
     const g = activeGuide();
-    const isBn = state.lang === 'bn';
+    const isBn = state.lang !== 'en'; // native language (Bengali or Chinese)
     const totalSteps = Math.max(1, (g.steps || []).length);
     const stepNum = Math.min(totalSteps, state.guideStep + 1);
     const detail = summaryAnswers().find((a) => a.value === 'yes' && a.en);
@@ -421,7 +423,7 @@
 
   function renderYourPart() {
     const g = activeGuide();
-    const isBn = state.lang === 'bn';
+    const isBn = state.lang !== 'en'; // native language (Bengali or Chinese)
     const list = $('#parts-list');
     const sections = g.sections || [];
 
@@ -452,7 +454,7 @@
     const steps = g.steps || [];
     if (!steps.length) return;
 
-    const isBn = state.lang === 'bn';
+    const isBn = state.lang !== 'en'; // native language (Bengali or Chinese)
     state.guideStep = Math.max(0, Math.min(state.guideStep, steps.length - 1));
     const step = steps[state.guideStep];
 
@@ -618,7 +620,7 @@
 
   function renderReview() {
     const list = $('#review-list');
-    const isBn = state.lang === 'bn';
+    const isBn = state.lang !== 'en'; // native language (Bengali or Chinese)
     let section = null;
     let html = '';
     reviewSteps().forEach(({ step, idx }) => {
@@ -740,6 +742,7 @@
         formKey: g.form_key || src.key,
         title: g.form_title_en,
         items: formItems(),
+        lang: state.nativeLang,
       });
       state.pdf = { url: res.url, sample: !!res.sample, error: null, busy: false };
       $('#pdf-view').src = res.url;
@@ -933,21 +936,86 @@
       if (wipNote) {
         wipNote.hidden = false;
         $('#lang-wip-title').textContent = `${langObj.en} (${langObj.name}) — Work in progress (WIP)`;
-        $('#lang-wip-body').textContent = 'For now, Bengali and English are available. Other languages will be enabled in a future update.';
+        $('#lang-wip-body').textContent = 'For now, Bengali, Mandarin and English are available. Other languages will be enabled in a future update.';
       }
-      toast(`${langObj.en} is a WIP — please select Bengali or English for now.`);
+      toast(`${langObj.en} is a WIP — please select Bengali, Mandarin or English for now.`);
       return;
     }
 
     if (wipNote) wipNote.hidden = true;
     state.lang = code;
+    if (code !== 'en') state.nativeLang = code;
+    applyUiLanguage();
     renderLanguages();
   }
 
+  /* ---------- App words in Bengali or Chinese ----------
+     The HTML is written in Bengali. For 中文, every Bengali text on screen is
+     swapped for Chinese from js/i18n-zh.js (and swapped back for বাংলা). */
+  const I18N_ATTRS = ['data-say', 'placeholder', 'aria-label', 'title'];
+  const HAS_BN = /[\u0980-\u09ff]/;
+  const uiZh = () => state.nativeLang === 'zh-Hans' && typeof window.zhText === 'function';
+  const skipI18n = (node) => {
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    return !el || !!el.closest('[data-no-i18n], script, style, .keyboard');
+  };
+
+  function translateNode(node) {
+    if (skipI18n(node)) return;
+    if (node.nodeType === 3) {
+      if (HAS_BN.test(node.nodeValue) || window.BONDHU_ZH_EN[node.nodeValue.trim()]) {
+        const zh = window.zhText(node.nodeValue);
+        if (zh !== node.nodeValue) { node.__bn = node.nodeValue; node.nodeValue = zh; }
+      }
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    I18N_ATTRS.forEach((a) => {
+      const v = node.getAttribute(a);
+      if (v && HAS_BN.test(v)) {
+        node.__bnAttr = node.__bnAttr || {};
+        node.__bnAttr[a] = v;
+        node.setAttribute(a, window.zhText(v));
+      }
+    });
+    if (node.tagName === 'TEXTAREA' || node.tagName === 'INPUT') return; // never change what the worker typed
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let n = walker.nextNode();
+    while (n) { if (n !== node) translateNode(n); n = walker.nextNode(); }
+  }
+
+  function restoreBengali(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let n = walker.currentNode;
+    while (n) {
+      if (n.nodeType === 3 && n.__bn !== undefined) { n.nodeValue = n.__bn; delete n.__bn; }
+      if (n.nodeType === 1 && n.__bnAttr) { Object.entries(n.__bnAttr).forEach(([a, v]) => n.setAttribute(a, v)); delete n.__bnAttr; }
+      n = walker.nextNode();
+    }
+  }
+
+  function applyUiLanguage() {
+    const zh = state.nativeLang === 'zh-Hans';
+    document.documentElement.lang = zh ? 'zh-Hans' : 'bn';
+    if (zh) translateNode(document.body); else restoreBengali(document.body);
+    const active = $('.screen.is-active');
+    if (active) render(active);
+  }
+
+  // Anything the app draws later (screens, lists, toasts) is translated as it appears.
+  new MutationObserver((records) => {
+    if (!uiZh()) return;
+    records.forEach((r) => {
+      if (r.type === 'characterData') translateNode(r.target);
+      else if (r.type === 'attributes') translateNode(r.target);
+      else r.addedNodes.forEach((n) => translateNode(n));
+    });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
+
   async function toggleGuideLanguage() {
-    state.lang = state.lang === 'bn' ? 'en' : 'bn';
+    state.lang = state.lang === 'en' ? state.nativeLang : 'en';
     const currentStep = state.guideStep;
-    toast(state.lang === 'bn' ? 'বাংলায় অনুবাদ হচ্ছে… · Translating to Bengali…' : 'Switching to English…');
+    toast(state.lang !== 'en' ? 'বাংলায় অনুবাদ হচ্ছে… · Translating to Bengali…' : 'Switching to English…');
 
     try {
       let result;
@@ -1004,13 +1072,16 @@
     toastTimer = setTimeout(() => t.classList.remove('is-on'), 2800);
   }
 
-  async function say(text, btn) {
+  async function say(text, btn, lang = state.lang) {
     if (btn) { btn.classList.add('is-playing'); setTimeout(() => btn.classList.remove('is-playing'), 1800); }
-    const r = await API.speak(text, state.lang);
+    if (lang === 'zh-Hans' && window.zhText) text = window.zhText(text);
+    const r = await API.speak(text, lang);
     if (!r.hasVoice) {
-      toast(state.lang === 'bn'
+      toast(lang === 'bn'
         ? 'এই কম্পিউটারে বাংলা কণ্ঠ নেই · This computer has no Bengali voice installed'
-        : 'This computer has no voice for this language');
+        : lang === 'zh-Hans'
+          ? '这台电脑没有华语语音 · This computer has no Mandarin voice installed'
+          : 'This computer has no voice for this language');
     }
   }
 
@@ -1023,7 +1094,7 @@
     listen: (el) => say(el.dataset.say, el),
     'listen-your-part': (el) => {
       const g = activeGuide();
-      const text = state.lang === 'bn'
+      const text = state.lang !== 'en'
         ? `${g.form_title_translated || g.form_title_en}। ${g.tip_translated || g.tip_en}`
         : `${g.form_title_en}. ${g.tip_en}`;
       say(text, el);
@@ -1032,7 +1103,7 @@
       const g = activeGuide();
       const step = (g.steps || [])[state.guideStep];
       if (!step) return;
-      const text = state.lang === 'bn'
+      const text = state.lang !== 'en'
         ? `ধাপ ${step.step_number}। ${step.label_translated || step.label_en}। ${step.instruction_translated || step.instruction_en}`
         : `Step ${step.step_number}. ${step.label_en}. ${step.instruction_en}`;
       say(text, el);
@@ -1041,7 +1112,7 @@
     'listen-spoken': (el) => say(view().spokenText, el),
     'read-details': (el) => say(state.particulars.map((p) => `${p.bn}: ${p.value}`).join('। '), el),
     'read-answers': (el) => say(MOCK.health.map((q, i) => `${q.bn}: ${summaryAnswers()[i].value === 'yes' ? 'হ্যাঁ' : 'না'}`).join('। '), el),
-    'hear-lang': (el, e) => { e.stopPropagation(); const l = state.languages.find((x) => x.code === el.dataset.lang); if (l) say(l.name, el); },
+    'hear-lang': (el, e) => { e.stopPropagation(); const l = state.languages.find((x) => x.code === el.dataset.lang); if (l) say(l.name, el, l.code); },
 
     // Form capture & upload
     'open-camera': () => startFormCamera(),
@@ -1086,7 +1157,7 @@
     },
     'back-to-guide': () => back(),
     'read-form-answers': (el) => {
-      const isBn = state.lang === 'bn';
+      const isBn = state.lang !== 'en'; // native language (Bengali or Chinese)
       const text = reviewSteps().map(({ step }) => {
         const a = answerFor(step) || {};
         const label = isBn ? (step.label_translated || step.label_en) : step.label_en;
@@ -1100,8 +1171,8 @@
     'new-form': () => {
       stopCamera(); clearPreview();
       if (state.pdf.url && state.pdf.url.startsWith('blob:')) URL.revokeObjectURL(state.pdf.url);
-      const lang = state.lang; const languages = state.languages;
-      state = fresh(); state.lang = lang; state.languages = languages;
+      const { lang, languages, nativeLang } = state;
+      state = fresh(); Object.assign(state, { lang, languages, nativeLang });
       state.history = [];
       go('02a-choose');
     },
@@ -1181,8 +1252,11 @@
       clearPreview();
       if (state.pdf.url && state.pdf.url.startsWith('blob:')) URL.revokeObjectURL(state.pdf.url);
       const frame = $('#pdf-view'); if (frame) frame.removeAttribute('src');
+      const languages = state.languages;
       state = fresh();
+      state.languages = languages;
       if ('speechSynthesis' in window) speechSynthesis.cancel();
+      applyUiLanguage();
       go('01-language');
       toast('সব মুছে গেছে · Everything erased');
     },

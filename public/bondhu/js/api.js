@@ -84,7 +84,7 @@
     /** 10: worker's words → short English text (kept for future answer-prep milestone). */
     async toFormEnglish(questionKey, text, lang) {
       await wait(1500);
-      const isDemo = text === MOCK.speech.full || text.includes('পা');
+      const isDemo = text === MOCK.speech.full || text.includes('পা') || text.includes('腿');
       return { english: isDemo ? MOCK.speech.english : `(AI translation of: ${text})` };
     },
 
@@ -93,7 +93,10 @@
     async translateAnswers(items, lang = 'bn') {
       if (USE_MOCK) {
         await wait(500);
-        const known = Object.values((MOCK.sampleAnswers || {}).medical || {});
+        const known = [
+          ...Object.values((MOCK.sampleAnswers || {}).medical || {}),
+          ...Object.values((MOCK.sampleAnswersZh || {}).medical || {}),
+        ];
         return {
           note: 'Offline mode: only the sample answers have English. Start the Bondhu server to translate new answers.',
           items: items.map((it) => {
@@ -111,10 +114,12 @@
     },
 
     /** Write the English answers onto the same form PDF. Returns a URL for the PDF. */
-    async fillForm({ file, formKey, title, items }) {
+    async fillForm({ file, formKey, title, items, lang }) {
       if (USE_MOCK) {
         await wait(700);
-        if (formKey === 'medical') return { url: 'assets/demo-filled-medical.pdf', sample: true };
+        if (formKey === 'medical') {
+          return { url: lang === 'zh-Hans' ? 'assets/demo-filled-medical-zh.pdf' : 'assets/demo-filled-medical.pdf', sample: true };
+        }
         throw new Error('Making the PDF needs the Bondhu server (see README: python -m uvicorn server:app --app-dir backend --reload).');
       }
       const body = new FormData();

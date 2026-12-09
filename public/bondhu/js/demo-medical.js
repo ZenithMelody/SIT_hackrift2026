@@ -1,5 +1,5 @@
-/* Generated: full offline MOM medical guide (Bengali written by hand) + sample answers
-   for a fake worker, so the demo works with no internet and no keys. */
+/* Generated: full offline MOM medical guide (Bengali written by hand; Chinese comes from i18n-zh.js)
+   + sample answers for made-up workers (Bengali and Chinese), so the demo works with no internet and no keys. */
 window.BONDHU_MOCK.offlineGuides.medical = {
  "success": true,
  "supported": true,
@@ -586,6 +586,85 @@ window.BONDHU_MOCK.sampleAnswers = { medical: {
  "Operations - If yes, give brief details": {
   "value": "text",
   "bn": "২০১৯ সালে কাজের সময় বাঁ পা ভেঙেছিল। অপারেশন করে রড দিয়েছে।",
+  "en": "Fracture of left leg at work, 2019. Surgery done, metal rod inserted."
+ },
+ "Date": {
+  "value": "2026-12-09",
+  "bn": "2026-12-09",
+  "en": "09/12/2026"
+ }
+} };
+window.BONDHU_MOCK.sampleAnswersZh = { medical: {
+ "Name": {
+  "value": "text",
+  "bn": "ZHANG JIANGUO",
+  "en": "ZHANG JIANGUO"
+ },
+ "Travel Document No.": {
+  "value": "text",
+  "bn": "EA1234567",
+  "en": "EA1234567"
+ },
+ "Sex": {
+  "value": "Male",
+  "bn": "Male",
+  "en": "Male"
+ },
+ "Height": {
+  "value": "text",
+  "bn": "172",
+  "en": "172"
+ },
+ "Occupation": {
+  "value": "text",
+  "bn": "建筑工人",
+  "en": "Construction worker"
+ },
+ "Date of Birth": {
+  "value": "1990-08-21",
+  "bn": "1990-08-21",
+  "en": "21/08/1990"
+ },
+ "Nationality/Citizenship": {
+  "value": "text",
+  "bn": "中国",
+  "en": "Chinese"
+ },
+ "Weight": {
+  "value": "text",
+  "bn": "68",
+  "en": "68"
+ },
+ "Mental Illness": {
+  "value": "no"
+ },
+ "Epilepsy": {
+  "value": "no"
+ },
+ "Chronic Asthma": {
+  "value": "no"
+ },
+ "Diabetes Mellitus": {
+  "value": "no"
+ },
+ "Hypertension": {
+  "value": "no"
+ },
+ "Tuberculosis": {
+  "value": "no"
+ },
+ "Heart Disease": {
+  "value": "no"
+ },
+ "Malaria": {
+  "value": "no"
+ },
+ "Operations": {
+  "value": "yes"
+ },
+ "Operations - If yes, give brief details": {
+  "value": "text",
+  "bn": "2019年在工地摔断左腿，动了手术，打了钢钉。",
   "en": "Fracture of left leg at work, 2019. Surgery done, metal rod inserted."
  },
  "Date": {

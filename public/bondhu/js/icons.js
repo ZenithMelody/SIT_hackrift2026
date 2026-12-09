@@ -45,5 +45,7 @@ window.bondhuKolam = function (done) {
     if (i < done) out += `<path d="${loop}" stroke-width="2.4" stroke="white"/>`;
     out += '</g>';
   }
+  /* When all 9 are answered, Figma's "done=9" variant draws one big diamond around the grid. */
+  if (done >= 9) out += '<path d="M36 6C39.4783 9.7681 49.4783 19.7681 66 36C49.4783 52.2319 39.4783 62.2319 36 66C32.5217 62.2319 22.5217 52.2319 6 36C22.5217 19.7681 32.5217 9.7681 36 6Z" stroke-width="2.2" stroke-linejoin="round" stroke="white"/>';
   return out + '</svg>';
 };

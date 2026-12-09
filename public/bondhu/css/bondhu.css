@@ -640,6 +640,15 @@ a.btn { text-decoration: none; }
   .viewfinder--form.is-reading::after { animation: none; top: 50%; }
 }
 
+/* ---------- Mandarin (Simplified Chinese) ---------- */
+html[lang="zh-Hans"] {
+  --font-head: "Noto Sans SC", "Baloo Da 2", system-ui, sans-serif;
+  --font-body: "Noto Sans SC", "Hind Siliguri", system-ui, sans-serif;
+}
+html[lang="zh-Hans"] .head, html[lang="zh-Hans"] .btn .bn, html[lang="zh-Hans"] h1, html[lang="zh-Hans"] h2 { letter-spacing: 0.01em; }
+/* the on-screen Bengali keyboard (backup demo) is hidden: Chinese uses the device's own pinyin keyboard */
+html[lang="zh-Hans"] .keyboard { display: none; }
+
 /* Anything marked hidden stays hidden, even if a class sets display:flex
    (fixes the empty yellow box on the guide screen). */
 [hidden] { display: none !important; }

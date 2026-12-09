@@ -65,7 +65,7 @@ LANGUAGE_CONFIG: list[dict[str, Any]] = [
         "name": "中文",
         "en": "Mandarin",
         "azure_code": "zh-Hans",
-        "status": "wip",
+        "status": "active",
         "font_class": "",
     },
     {

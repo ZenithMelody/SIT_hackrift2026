@@ -9,7 +9,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&family=Baloo+Thambi+2:wght@600&family=Hind+Siliguri:wght@400;500;600;700&family=Padauk:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&family=Baloo+Thambi+2:wght@600&family=Hind+Siliguri:wght@400;500;600;700&family=Padauk:wght@700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/bondhu.css">
 </head>
 <body>
@@ -42,10 +42,10 @@
         <h2 class="head w-sb fs-20 lh-122">আপনার ভাষা বেছে নিন</h2>
         <p class="en fs-12">Choose your language</p>
       </div>
-      <div class="rows lang-list--scroll" id="lang-list" role="radiogroup" aria-label="Choose your language" style="gap:8px"></div>
+      <div class="rows lang-list--scroll" id="lang-list" data-no-i18n role="radiogroup" aria-label="Choose your language" style="gap:8px"></div>
       <div class="wip-banner" id="lang-wip-note" hidden>
         <i class="icon" data-icon="info" style="--size:18px;flex:none"></i>
-        <div class="bi"><p class="w-sb fs-13" id="lang-wip-title">Work in progress (WIP)</p><p class="fs-12 c-ink6" id="lang-wip-body">For now, Bengali and English are supported. More languages are coming soon.</p></div>
+        <div class="bi"><p class="w-sb fs-13" id="lang-wip-title">Work in progress (WIP)</p><p class="fs-12 c-ink6" id="lang-wip-body">For now, Bengali, Mandarin and English are supported. More languages are coming soon.</p></div>
       </div>
       <div class="spacer"></div>
       <button class="btn btn--primary" data-go="02-promises"><span class="bn">শুরু করি</span><span class="en">Let's start</span></button>
@@ -802,6 +802,7 @@
 
 <script src="js/icons.js"></script>
 <script src="js/mock-data.js"></script>
+<script src="js/i18n-zh.js"></script>
 <script src="js/demo-medical.js"></script>
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>

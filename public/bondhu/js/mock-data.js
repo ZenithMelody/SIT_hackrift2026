@@ -13,7 +13,7 @@ window.BONDHU_MOCK = {
     { code: 'en', name: 'English', en: 'English', status: 'active', cls: '' },
     { code: 'ta', name: 'தமிழ்', en: 'Tamil', status: 'wip', cls: 'lang-ta' },
     { code: 'my', name: 'မြန်မာ', en: 'Burmese', status: 'wip', cls: 'lang-my' },
-    { code: 'zh-Hans', name: '中文', en: 'Mandarin', status: 'wip', cls: '' },
+    { code: 'zh-Hans', name: '中文', en: 'Mandarin', status: 'active', cls: '' },
     { code: 'hi', name: 'हिन्दी', en: 'Hindi', status: 'wip', cls: '' },
   ],
 

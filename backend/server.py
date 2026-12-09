@@ -43,6 +43,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+# Make the browser always fetch the newest Bondhu screens, scripts and styles,
+# so a normal refresh shows changes (no stale cached files during the demo).
+@app.middleware("http")
+async def no_cache_for_ui(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/bondhu"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 # Supported languages (preserved for XY's /api/translate endpoint)
 LANGUAGES = {
     "English": "en",
@@ -106,7 +116,7 @@ def demo_form(
             "wip_reason": "language",
             "language": lang_cfg["code"],
             "language_en": lang_cfg["en"],
-            "message": f"{lang_cfg['en']} is currently a work in progress (WIP). Please choose Bengali or English for now.",
+            "message": f"{lang_cfg['en']} is currently a work in progress (WIP). Please choose Bengali, Mandarin or English for now.",
         }
 
     if form_key not in SUPPORTED_FORMS:
@@ -169,7 +179,7 @@ async def recognize_form(
             "wip_reason": "language",
             "language": lang_cfg["code"],
             "language_en": lang_cfg["en"],
-            "message": f"{lang_cfg['en']} is currently a work in progress (WIP). Please choose Bengali or English for now.",
+            "message": f"{lang_cfg['en']} is currently a work in progress (WIP). Please choose Bengali, Mandarin or English for now.",
         }
 
     filename = file.filename or "uploaded_form.jpg"
