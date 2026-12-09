@@ -1,6 +1,6 @@
-
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from pathlib import Path
@@ -12,9 +12,19 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from main import MIME, extract_form_structure
 from orc_main import AzureTranslator, extract_pages
+from backend.form_registry import (
+    SUPPORTED_FORMS,
+    build_step_guide,
+    classify_form,
+    get_language,
+    get_public_config,
+    guess_form_key_from_filename,
+    load_cached_form_json,
+)
 
-app = FastAPI()
+app = FastAPI(title="Bondhu API")
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -28,14 +38,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Supported languages
+# Supported languages (preserved for XY's /api/translate endpoint)
 LANGUAGES = {
     "English": "en",
     "Bengali": "bn",
     "Tamil": "ta",
     "Burmese": "my",
     "Mandarin": "zh-Hans",
-    "Hindi": "hi"
+    "Hindi": "hi",
 }
 
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
@@ -46,28 +56,200 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 def health_check():
     return {
         "success": True,
-        "message": "Bondhu backend connected successfully!"
+        "message": "Bondhu backend connected successfully!",
     }
+
+
+@app.get("/api/config")
+def api_config():
+    """Return modular language and supported-form registries for the UI."""
+    return {
+        "success": True,
+        **get_public_config(),
+    }
+
+
+@app.get("/api/demo-form/{form_key}")
+def demo_form(
+    form_key: str,
+    language: str = Query(default="bn"),
+):
+    """
+    Return the step-by-step advisory guide for one of the built-in sample forms
+    ('medical' or 'visit_pass'), using cached JSON + XY's Azure Translator.
+    """
+    lang_cfg = get_language(language)
+    if not lang_cfg:
+        raise HTTPException(status_code=400, detail="Unsupported language code.")
+
+    if lang_cfg["status"] != "active":
+        return {
+            "success": True,
+            "supported": False,
+            "wip": True,
+            "wip_reason": "language",
+            "language": lang_cfg["code"],
+            "language_en": lang_cfg["en"],
+            "message": f"{lang_cfg['en']} is currently a work in progress (WIP). Please choose Bengali or English for now.",
+        }
+
+    if form_key not in SUPPORTED_FORMS:
+        return {
+            "success": True,
+            "supported": False,
+            "wip": True,
+            "wip_reason": "form",
+            "message": "This form type is a work in progress (WIP). Currently supported: Medical Examination Form and Visit Pass Form.",
+            "supported_forms": get_public_config()["supported_forms"],
+        }
+
+    form_struct = load_cached_form_json(form_key)
+    source = "cached_json"
+
+    if form_struct is None:
+        sample_pdf = ROOT_DIR / SUPPORTED_FORMS[form_key]["sample_input"]
+        if not sample_pdf.exists():
+            raise HTTPException(status_code=404, detail="Sample form file not found.")
+        form_struct, _ = extract_form_structure(
+            data=sample_pdf.read_bytes(),
+            mime_type=MIME[sample_pdf.suffix.lower()],
+        )
+        source = "gemini_live"
+
+    return build_step_guide(
+        form=form_struct,
+        form_key=form_key,
+        language_code=lang_cfg["code"],
+        source=source,
+    )
+
+
+@app.post("/api/recognize-form")
+async def recognize_form(
+    file: UploadFile = File(...),
+    language: str = Form("bn"),
+):
+    """
+    Accept a photographed or uploaded blank form (PDF/JPG/PNG):
+    1. Validate language (active vs WIP).
+    2. Run Ryan's Gemini form-structure extractor (with cached fallback for sample forms).
+    3. Verify the form is one of the currently supported types (Medical or Visit Pass);
+       otherwise return a friendly WIP response.
+    4. Build the advisory step-by-step filling guide and translate via XY's Azure Translator.
+    """
+    lang_cfg = get_language(language)
+    if not lang_cfg:
+        raise HTTPException(status_code=400, detail="Unsupported language code.")
+
+    if lang_cfg["status"] != "active":
+        return {
+            "success": True,
+            "supported": False,
+            "wip": True,
+            "wip_reason": "language",
+            "language": lang_cfg["code"],
+            "language_en": lang_cfg["en"],
+            "message": f"{lang_cfg['en']} is currently a work in progress (WIP). Please choose Bengali or English for now.",
+        }
+
+    filename = file.filename or "uploaded_form.jpg"
+    file_ext = Path(filename).suffix.lower()
+    if file_ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a PDF, JPG, or PNG file.",
+        )
+
+    try:
+        file_content = await file.read(MAX_FILE_SIZE + 1)
+        if len(file_content) > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail="File is too large. Maximum size is 10 MB.",
+            )
+        if not file_content:
+            raise HTTPException(
+                status_code=400,
+                detail="The uploaded file is empty.",
+            )
+
+        mime_type = MIME[file_ext]
+        source = "gemini_live"
+
+        try:
+            form_struct, seconds = extract_form_structure(
+                data=file_content,
+                mime_type=mime_type,
+            )
+            logger.info(
+                "Gemini extracted '%s' (%d fields) in %.1fs",
+                form_struct.form_title,
+                len(form_struct.fields),
+                seconds,
+            )
+        except Exception as gemini_err:
+            logger.warning("Live Gemini extraction failed: %s", gemini_err)
+            fallback_key = guess_form_key_from_filename(filename)
+            form_struct = load_cached_form_json(fallback_key) if fallback_key else None
+            if form_struct is None:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Could not read the form with Gemini right now: {gemini_err}",
+                )
+            source = "cached_fallback"
+
+        form_key = classify_form(form_struct, filename=filename)
+        if form_key is None:
+            return {
+                "success": True,
+                "supported": False,
+                "wip": True,
+                "wip_reason": "form",
+                "form_title_en": form_struct.form_title,
+                "message": (
+                    f"Detected '{form_struct.form_title}', which is not supported yet (WIP). "
+                    "For now, Bondhu supports the MOM Medical Examination Form and Dependant's / Long-Term Visit Pass Form."
+                ),
+                "supported_forms": get_public_config()["supported_forms"],
+            }
+
+        return build_step_guide(
+            form=form_struct,
+            form_key=form_key,
+            language_code=lang_cfg["code"],
+            source=source,
+        )
+
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Form recognition failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Form recognition failed. Please check the backend terminal.",
+        )
+    finally:
+        await file.close()
 
 
 @app.post("/api/translate")
 async def translate_form(
     file: UploadFile = File(...),
-    language: str = Form(...)
+    language: str = Form(...),
 ):
     # Check file type
     file_ext = Path(file.filename or "").suffix.lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
-            detail="Please upload a PDF, JPG, or PNG file."
+            detail="Please upload a PDF, JPG, or PNG file.",
         )
 
     # Check selected language
     if language not in LANGUAGES:
         raise HTTPException(
             status_code=400,
-            detail="Unsupported language selected."
+            detail="Unsupported language selected.",
         )
 
     temp_path = None
@@ -79,19 +261,19 @@ async def translate_form(
         if len(file_content) > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=413,
-                detail="File is too large. Maximum size is 10 MB."
+                detail="File is too large. Maximum size is 10 MB.",
             )
 
         if not file_content:
             raise HTTPException(
                 status_code=400,
-                detail="The uploaded file is empty."
+                detail="The uploaded file is empty.",
             )
 
         # Save temporarily so PyMuPDF can open it
         with tempfile.NamedTemporaryFile(
             suffix=file_ext,
-            delete=False
+            delete=False,
         ) as temp_file:
             temp_file.write(file_content)
             temp_path = Path(temp_file.name)
@@ -114,19 +296,21 @@ async def translate_form(
             else:
                 translated_text = translator.translate(
                     source_text,
-                    target_language
+                    target_language,
                 )
 
-            translated_pages.append({
-                "page": page_number,
-                "source_type": source_type,
-                "text": translated_text
-            })
+            translated_pages.append(
+                {
+                    "page": page_number,
+                    "source_type": source_type,
+                    "text": translated_text,
+                }
+            )
 
         return {
             "success": True,
             "language": language,
-            "pages": translated_pages
+            "pages": translated_pages,
         }
 
     except HTTPException:
@@ -136,14 +320,14 @@ async def translate_form(
         logger.exception("Translation configuration or API error")
         raise HTTPException(
             status_code=500,
-            detail=str(exc)
+            detail=str(exc),
         )
 
     except Exception:
         logger.exception("Translation failed")
         raise HTTPException(
             status_code=500,
-            detail="Translation failed. Please check the backend terminal."
+            detail="Translation failed. Please check the backend terminal.",
         )
 
     finally:
@@ -155,5 +339,18 @@ async def translate_form(
 
 
 PUBLIC_DIR = ROOT_DIR / "public"
+BONDHU_DIR = PUBLIC_DIR / "bondhu"
+
+
+@app.get("/")
+def root_redirect():
+    """Open Jet's Bondhu UI as the primary prototype app."""
+    return RedirectResponse(url="/bondhu/")
+
+
+if BONDHU_DIR.exists():
+    app.mount("/bondhu", StaticFiles(directory=str(BONDHU_DIR), html=True), name="bondhu")
+
 if PUBLIC_DIR.exists():
-    app.mount("/", StaticFiles(directory=str(PUBLIC_DIR), html=True), name="public")
+    # Keep XY's original web page intact and accessible at /legacy/
+    app.mount("/legacy", StaticFiles(directory=str(PUBLIC_DIR), html=True), name="legacy")

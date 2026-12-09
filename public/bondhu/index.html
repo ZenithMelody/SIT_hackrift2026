@@ -41,7 +41,11 @@
         <h2 class="head w-sb fs-20 lh-122">আপনার ভাষা বেছে নিন</h2>
         <p class="en fs-12">Choose your language</p>
       </div>
-      <div class="rows" id="lang-list" role="radiogroup" aria-label="Choose your language" style="gap:10px"></div>
+      <div class="rows lang-list--scroll" id="lang-list" role="radiogroup" aria-label="Choose your language" style="gap:8px"></div>
+      <div class="wip-banner" id="lang-wip-note" hidden>
+        <i class="icon" data-icon="info" style="--size:18px;flex:none"></i>
+        <div class="bi"><p class="w-sb fs-13" id="lang-wip-title">Work in progress (WIP)</p><p class="fs-12 c-ink6" id="lang-wip-body">For now, Bengali and English are supported. More languages are coming soon.</p></div>
+      </div>
       <div class="spacer"></div>
       <button class="btn btn--primary" data-go="02-promises"><span class="bn">শুরু করি</span><span class="en">Let's start</span></button>
       <div style="height:2px"></div>
@@ -97,26 +101,32 @@
         <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">আবার শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen again</span></span>
       </button>
     </header>
-    <div class="body" style="--gap:12px;--pb:12px">
-      <button class="option option--first" data-go="02b-scan-form">
-        <span class="dot bg-turmeric" style="--d:52px"><i class="icon" data-icon="camera" style="--size:26px"></i></span>
-        <span class="bi"><span class="head w-sb fs-18 lh-122">কাগজের ফর্মের ছবি তুলি</span><span class="en fs-12">Take a photo of a paper form</span></span>
+    <div class="body" style="--gap:10px;--pb:12px">
+      <button class="option option--first" data-action="open-camera">
+        <span class="dot bg-turmeric" style="--d:48px"><i class="icon" data-icon="camera" style="--size:24px"></i></span>
+        <span class="bi"><span class="head w-sb fs-17 lh-122">কাগজের ফর্মের ছবি তুলি</span><span class="en fs-12">Take a photo of a paper form</span></span>
         <i class="icon c-ink6" data-icon="right"></i>
       </button>
       <button class="option" data-action="upload-form">
-        <span class="dot bg-turmeric" style="--d:52px"><i class="icon" data-icon="upload" style="--size:26px"></i></span>
-        <span class="bi"><span class="head w-sb fs-18 lh-122">ফোন থেকে ছবি বা PDF দিই</span><span class="en fs-12">Upload a photo or PDF from your phone</span></span>
+        <span class="dot bg-turmeric" style="--d:48px"><i class="icon" data-icon="upload" style="--size:24px"></i></span>
+        <span class="bi"><span class="head w-sb fs-17 lh-122">ফোন থেকে ছবি বা PDF দিই</span><span class="en fs-12">Upload a photo or PDF</span></span>
         <i class="icon c-ink6" data-icon="right"></i>
       </button>
       <input type="file" id="form-file" accept="image/*,application/pdf" hidden>
-      <button class="option" data-go="03-your-part">
-        <span class="dot bg-turmeric" style="--d:52px"><i class="icon" data-icon="file" style="--size:26px"></i></span>
-        <span class="bi"><span class="head w-sb fs-18 lh-122">ডেমো: MOM মেডিকেল পরীক্ষার ফর্ম</span><span class="en fs-12">Demo: MOM medical examination form</span></span>
+      <input type="file" id="camera-file" accept="image/*" capture="environment" hidden>
+      <button class="option" data-action="load-demo" data-form="medical">
+        <span class="dot bg-turmeric" style="--d:48px"><i class="icon" data-icon="file" style="--size:24px"></i></span>
+        <span class="bi"><span class="head w-sb fs-16 lh-122">ডেমো: MOM মেডিকেল ফর্ম</span><span class="en fs-12">Demo: MOM Medical Examination Form</span></span>
+        <i class="icon c-ink6" data-icon="right"></i>
+      </button>
+      <button class="option" data-action="load-demo" data-form="visit_pass">
+        <span class="dot bg-turmeric" style="--d:48px"><i class="icon" data-icon="file" style="--size:24px"></i></span>
+        <span class="bi"><span class="head w-sb fs-16 lh-122">ডেমো: ভিজিট পাস ফর্ম (DP/LTVP)</span><span class="en fs-12">Demo: Dependant's / Visit Pass Form</span></span>
         <i class="icon c-ink6" data-icon="right"></i>
       </button>
       <div class="note">
         <i class="icon c-ink6" data-icon="ban" style="--size:18px"></i>
-        <p class="fs-13 c-ink6" style="line-height:1.45">বন্ধু ফর্ম শুধু পড়ে, কিছু জমা দেয় না।<br>Bondhu only reads the form. It never submits anything.</p>
+        <p class="fs-12 c-ink6" style="line-height:1.4">এখন মেডিকেল ও ভিজিট পাস ফর্ম সমর্থিত। বন্ধু শুধু ধাপে ধাপে বলে দেবে, নিজে ফর্ম পূরণ করে না।<br>Currently supports Medical &amp; Visit Pass forms. Bondhu advises only — it never fills or submits your form.</p>
       </div>
     </div>
     <div class="gesture"></div>
@@ -133,9 +143,9 @@
       </div>
     </div>
     <div class="body body--center" style="--gap:10px;--pt:14px;--pb:0px">
-      <div class="bi"><p class="head w-sb fs-20 lh-122">পুরো পাতা বাক্সের ভেতরে রাখুন</p><p class="en fs-12">Fit the whole page inside the box</p></div>
+      <div class="bi bi--center"><p class="head w-sb fs-20 lh-122">পুরো পাতা বাক্সের ভেতরে রাখুন</p><p class="en fs-12">Fit the whole page inside the box</p></div>
       <div class="viewfinder viewfinder--form">
-        <div class="mock-form" aria-label="Sample form page (synthetic)">
+        <div class="mock-form" id="form-mock-preview" aria-label="Sample form page (synthetic)">
           <h4>Full Medical Examination Form<br>for Foreign Workers</h4>
           <div class="mock-part mock-part--yours"><b>Part I&nbsp; Particulars</b><i></i><i></i><i></i><i></i><i></i></div>
           <div class="mock-part mock-part--yours"><b>Part II&nbsp; Medical history</b><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -143,20 +153,70 @@
           <div class="mock-part"><b>Part IV&nbsp; Tests</b><i></i><i></i><i></i></div>
           <div class="mock-part"><b>Part V&nbsp; Doctor’s declaration</b><i></i><i></i></div>
         </div>
+        <video id="form-camera" class="camera-media" autoplay playsinline muted hidden></video>
+        <img id="form-preview" class="camera-media" alt="Uploaded form preview" hidden>
+        <div id="form-pdf-badge" class="pdf-preview" hidden>
+          <span class="dot bg-turmeric" style="--d:48px"><i class="icon" data-icon="file" style="--size:24px"></i></span>
+          <p class="w-sb fs-12" id="form-pdf-name">form.pdf</p>
+          <p class="fs-11 c-ink6">PDF selected</p>
+        </div>
         <img class="corners" src="assets/corners-form.svg" alt="">
       </div>
     </div>
-    <div class="recognised">
-      <div class="topbar">
-        <span class="dot bg-leaf" style="--d:40px"><i class="icon" data-icon="check"></i></span>
-        <div class="bi"><p class="head w-sb fs-20 lh-122">ফর্মটা চিনেছি</p><p class="en fs-12">Form recognised</p></div>
+
+    <!-- Live camera shutter controls (shown while taking a photo) -->
+    <div class="camera-actions" id="scan-camera-controls" hidden>
+      <button class="shutter" data-action="capture-form-photo">
+        <img src="assets/shutter.svg" alt="">
+        <span class="w-sb fs-13" style="line-height:1.3">ছবি তুলুন · Take photo</span>
+      </button>
+      <button class="btn btn--quiet" data-action="upload-form" style="color:var(--rice-0)">
+        <span class="bn">অথবা ফাইল আপলোড করুন</span><span class="en">Or upload photo / PDF</span>
+      </button>
+      <div class="gesture"></div>
+    </div>
+
+    <!-- Bottom sheet shown while scanning or after recognition -->
+    <div class="recognised" id="scan-result-sheet">
+      <!-- Loading -->
+      <div id="scan-loading" hidden>
+        <div class="topbar" style="margin-bottom:8px">
+          <span class="dot bg-turmeric" style="--d:40px"><i class="icon" data-icon="info"></i></span>
+          <div class="bi"><p class="head w-sb fs-18 lh-122">ফর্মটা পড়ছি ও অনুবাদ করছি…</p><p class="en fs-12">Reading form &amp; translating guide…</p></div>
+        </div>
+        <p class="fs-12 c-ink6 lh-14">Extracting fields from your form and preparing step-by-step instructions.</p>
       </div>
-      <div class="card" style="padding:10px 14px;border-radius:16px;gap:2px">
-        <p class="w-sb fs-14 lh-135" data-bind="formTitle">Full Medical Examination Form for Foreign Workers</p>
-        <p class="fs-12 c-ink6 lh-14">MOM · ১৭টি প্রশ্ন আপনার, বাকিটা ডাক্তারের<br>17 questions are yours, the rest is for the doctor</p>
+
+      <!-- Supported form recognised -->
+      <div id="scan-supported">
+        <div class="topbar" style="margin-bottom:8px">
+          <span class="dot bg-leaf" style="--d:40px"><i class="icon" data-icon="check"></i></span>
+          <div class="bi"><p class="head w-sb fs-20 lh-122">ফর্মটা চিনেছি</p><p class="en fs-12">Form recognised</p></div>
+        </div>
+        <div class="card" style="padding:10px 14px;border-radius:16px;gap:2px;margin-bottom:10px">
+          <p class="w-sb fs-14 lh-135" data-bind="formTitle">Full Medical Examination Form for Foreign Workers</p>
+          <p class="fs-12 c-ink6 lh-14" data-bind="formSubtitle">MOM · আপনার ধাপগুলো প্রস্তুত · Ready to guide you step by step</p>
+        </div>
+        <button class="btn btn--primary" data-go="03-your-part" style="margin-bottom:6px"><span class="bn">এগিয়ে যাই</span><span class="en">Continue</span></button>
+        <button class="btn btn--quiet" data-action="retake-form"><span class="bn">আবার ছবি তুলি</span><span class="en">Retake / choose another</span></button>
       </div>
-      <button class="btn btn--primary" data-go="03-your-part"><span class="bn">এগিয়ে যাই</span><span class="en">Continue</span></button>
-      <button class="btn btn--quiet" data-action="retake-form"><span class="bn">আবার ছবি তুলি</span><span class="en">Retake photo</span></button>
+
+      <!-- Unsupported form (WIP) -->
+      <div id="scan-wip" hidden>
+        <div class="topbar" style="margin-bottom:8px">
+          <span class="dot bg-turmeric" style="--d:40px"><i class="icon" data-icon="info"></i></span>
+          <div class="bi"><p class="head w-sb fs-18 lh-122">এই ফর্মটি এখনো তৈরি হচ্ছে (WIP)</p><p class="en fs-12">Form not supported yet (WIP)</p></div>
+        </div>
+        <div class="wip-banner wip-banner--warn" style="margin-bottom:10px">
+          <div class="bi">
+            <p class="w-sb fs-13" id="scan-wip-title">Unsupported form detected</p>
+            <p class="fs-12 c-ink6" id="scan-wip-msg">For now, Bondhu supports Medical Examination and Visit Pass forms only. More forms are coming soon.</p>
+          </div>
+        </div>
+        <button class="btn btn--primary" data-go="02a-choose" style="margin-bottom:6px"><span class="bn">অন্য ফর্ম বেছে নিন</span><span class="en">Choose another form</span></button>
+        <button class="btn btn--quiet" data-action="retake-form"><span class="bn">আবার ছবি তুলি</span><span class="en">Retake photo</span></button>
+      </div>
+
       <div class="gesture"></div>
     </div>
   </section>
@@ -167,39 +227,114 @@
     <header class="field">
       <div class="topbar">
         <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
-        <div class="bi"><p class="head w-sb fs-15 lh-122">ক্লিনিকের ফর্ম</p><p class="en fs-11">MOM medical examination form</p></div>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="formShortBn">ফর্মের অংশসমূহ</p><p class="en fs-11" data-bind="formShortEn">Recognised form</p></div>
         <span class="lang-pill"><i class="icon" data-icon="globe" style="--size:16px"></i><span data-bind="langName">বাংলা</span></span>
       </div>
-      <div class="bi"><h1 class="head w-b fs-24 lh-122">শুধু প্রথম দুই অংশ আপনার</h1><p class="en fs-13">Only the first two parts are yours</p></div>
-      <button class="listen" data-action="listen" data-say="শুধু প্রথম দুই অংশ আপনার। বাকিটা ডাক্তার পূরণ করবেন।">
+      <div class="bi"><h1 class="head w-b fs-22 lh-122" data-bind="yourPartHeadBn">যে অংশগুলো আপনি পূরণ করবেন</h1><p class="en fs-13" data-bind="yourPartHeadEn">Sections you need to fill on your form</p></div>
+      <button class="listen" data-action="listen-your-part">
         <span class="speaker"><i class="icon" data-icon="vol"></i></span>
         <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">আবার শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen again</span></span>
       </button>
     </header>
     <div class="body" style="--gap:8px;--pt:16px">
-      <div class="part">
-        <span class="num">১</span>
-        <div class="bi"><p class="head w-sb fs-17" style="line-height:1.25">আপনার পরিচয়</p><p class="en fs-12">Part I · Your details</p><p class="w-sb fs-12 c-leaf lh-135">৮টি প্রশ্ন · 8 questions</p></div>
-        <span class="dot bg-leaf1" style="--d:28px"><i class="icon" data-icon="check" style="--size:16px"></i></span>
-      </div>
-      <div class="part">
-        <span class="num">২</span>
-        <div class="bi"><p class="head w-sb fs-17" style="line-height:1.25">স্বাস্থ্যের ইতিহাস ও সম্মতি</p><p class="en fs-12">Part II · Health history + consent</p><p class="w-sb fs-12 c-leaf lh-135">৯টি প্রশ্ন · 9 questions</p></div>
-        <span class="dot bg-leaf1" style="--d:28px"><i class="icon" data-icon="check" style="--size:16px"></i></span>
-      </div>
-      <div class="part part--doctor">
-        <span class="num">৩–৫</span>
-        <div class="bi"><p class="head w-sb fs-17" style="line-height:1.25">ডাক্তার পূরণ করবেন</p><p class="en fs-12">Parts III–V · Doctor fills these. Skip.</p></div>
-        <span class="dot bg-white" style="--d:28px"><i class="icon" data-icon="steth" style="--size:16px"></i></span>
-      </div>
+      <div class="rows" id="parts-list" style="gap:8px"></div>
       <div class="tip">
         <i class="icon" data-icon="id"></i>
-        <div class="bi lh-135"><p class="w-sb fs-14">ওয়ার্ক পারমিট বা পাসপোর্ট হাতে রাখুন</p><p class="en fs-12">Keep your work permit or passport ready.</p></div>
+        <div class="bi lh-135">
+          <p class="w-sb fs-14" data-bind="formTipBn">ওয়ার্ক পারমিট বা পাসপোর্ট হাতে রাখুন</p>
+          <p class="en fs-12" data-bind="formTipEn">Keep your work permit or passport ready.</p>
+        </div>
       </div>
     </div>
     <footer class="footer">
-      <button class="btn btn--primary" data-go="04-scan-card"><span class="bn">কার্ডের ছবি তুলি</span><span class="en">Scan my card</span></button>
-      <button class="btn btn--quiet" data-go="06-details"><span class="bn">নিজে বলে দেব</span><span class="en">I’ll say it instead</span></button>
+      <button class="btn btn--primary" data-action="start-guide"><span class="bn">ধাপে ধাপে নির্দেশিকা দেখুন</span><span class="en">Start step-by-step guide</span></button>
+      <button class="btn btn--quiet" data-go="02a-choose"><span class="bn">অন্য ফর্ম দিন</span><span class="en">Choose another form</span></button>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 03b Step-by-step guide (Advisory only) ===================== -->
+  <section class="screen" data-screen="03b-guide" data-title="03b Step-by-step guide">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:10px;--pb:14px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-14 lh-122" data-bind="guideStepBn">ধাপ ১ / ১</p><p class="en fs-11" data-bind="guideStepEn">Step 1 of 1</p></div>
+        <button class="lang-toggle" data-action="toggle-guide-lang" title="Switch Bengali / English">
+          <i class="icon" data-icon="globe" style="--size:14px"></i>
+          <span data-bind="langName">বাংলা</span>
+        </button>
+      </div>
+      <div class="guide-progress"><div class="guide-progress__fill" id="guide-progress-fill" style="width:10%"></div></div>
+      <div class="advisory-banner">
+        <i class="icon" data-icon="ban" style="--size:18px;flex:none;color:var(--ink-900)"></i>
+        <div class="bi">
+          <p class="w-sb fs-12 lh-135" data-bind="advisoryBn">শুধুমাত্র নির্দেশিকা — আপনার নিজের ফর্মে লিখুন</p>
+          <p class="en fs-11" data-bind="advisoryEn">Advisory guide only — write on your own form. Bondhu does not fill it for you.</p>
+        </div>
+      </div>
+    </header>
+    <div class="body" style="--gap:12px;--pt:14px;--pb:12px">
+      <div class="wip-banner" id="guide-translation-note" hidden>
+        <i class="icon" data-icon="info" style="--size:16px;flex:none"></i>
+        <p class="fs-12" id="guide-translation-note-text"></p>
+      </div>
+
+      <!-- Current step card -->
+      <div class="guide-card" id="guide-step-card">
+        <div class="guide-meta">
+          <span class="guide-pill guide-pill--section" id="guide-section-pill">Part I</span>
+          <span class="guide-pill" id="guide-type-pill">Text</span>
+        </div>
+        <div class="bi">
+          <h2 class="head w-b fs-22 lh-122" id="guide-label-main">নাম</h2>
+          <p class="en fs-13" id="guide-label-en">Name</p>
+        </div>
+        <div class="bi" style="gap:4px">
+          <p class="fs-15 lh-14" id="guide-instr-main">আপনার পাসপোর্ট অনুযায়ী পুরো নাম লিখুন।</p>
+          <p class="en fs-12" id="guide-instr-en">Write your full name exactly as printed on your passport.</p>
+        </div>
+        <div class="guide-cond" id="guide-cond-box" hidden>
+          <p class="w-sb fs-12" id="guide-cond-main"></p>
+          <p class="en fs-11" id="guide-cond-en"></p>
+        </div>
+        <div class="guide-source" id="guide-source-box">
+          <span class="w-sb">Printed on form:</span> <span id="guide-source-text"></span>
+        </div>
+        <button class="listen" data-action="listen-guide-step" style="align-self:flex-start">
+          <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+          <span class="bi"><span class="head w-sb fs-15" style="line-height:1.2">শুনুন</span><span class="en fs-11" style="line-height:1.3">Listen to this step</span></span>
+        </button>
+      </div>
+
+      <!-- Prev / Next buttons -->
+      <div class="guide-nav">
+        <button class="btn btn--quiet" id="guide-prev-btn" data-action="guide-prev">
+          <span class="bn">← আগের ধাপ</span><span class="en">Previous</span>
+        </button>
+        <button class="btn btn--primary" id="guide-next-btn" data-action="guide-next">
+          <span class="bn">পরের ধাপ →</span><span class="en">Next step</span>
+        </button>
+      </div>
+
+      <!-- Full checklist toggle -->
+      <button class="btn btn--quiet" data-action="toggle-all-steps" id="guide-toggle-all-btn" style="padding:10px 14px">
+        <span class="bn">সব ধাপ একসাথে দেখুন</span><span class="en">Show all steps</span>
+      </button>
+
+      <div class="guide-all-list" id="guide-all-list" hidden></div>
+
+      <!-- Skip sections reminder -->
+      <div class="part part--doctor" id="guide-skip-reminder" hidden>
+        <span class="num">!</span>
+        <div class="bi">
+          <p class="head w-sb fs-14 lh-125" id="guide-skip-main"></p>
+          <p class="en fs-11" id="guide-skip-en"></p>
+        </div>
+      </div>
+    </div>
+    <footer class="footer">
+      <button class="btn btn--quiet" data-go="02a-choose"><span class="bn">আরেকটি ফর্ম স্ক্যান করুন</span><span class="en">Scan another form</span></button>
     </footer>
     <div class="gesture"></div>
   </section>

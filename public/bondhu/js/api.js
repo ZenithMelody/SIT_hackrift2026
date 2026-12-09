@@ -1,27 +1,31 @@
 /* =========================================================
-   API LAYER — the only file teammates need to touch to plug in
-   Gemini / Azure. Every function returns a Promise.
+   API LAYER — connects Bondhu UI to backend/server.py
+   (Ryan's Gemini extractor + XY's Azure Translator).
 
-   Right now each one returns mock data after a short delay, so
-   the screens work with no backend and no API keys.
-
-   To go live: set USE_MOCK = false and fill in the fetch() calls.
-   Keys stay on the Python backend (.env). NEVER put a key in this
-   file: anything in /public is downloaded by every visitor.
+   When served over http://localhost:8000, live backend calls
+   run automatically. When opened offline via file://, it
+   falls back cleanly to mock-data.js.
    ========================================================= */
 
 (function () {
-  const USE_MOCK = true;
   const MOCK = window.BONDHU_MOCK;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // When the page is served by backend/server.py (http://localhost:8000/bondhu/)
-  // the API lives on the same origin. When opened by double-click (file://)
-  // there is no backend, so we stay on mock.
+  // Same-origin API when served by backend/server.py; null when opened as file://
   const BASE = location.protocol.startsWith('http') ? '' : null;
+  const USE_MOCK = BASE === null;
+
+  async function parseResponse(res) {
+    const ct = res.headers.get('content-type') || '';
+    const data = ct.includes('application/json') ? await res.json() : { detail: await res.text() };
+    if (!res.ok) {
+      throw new Error(data.detail || `Server error (${res.status})`);
+    }
+    return data;
+  }
 
   window.BondhuAPI = {
-    /** Is the Python backend running? Uses the existing GET /api/health. */
+    /** Is the Python backend running? Uses GET /api/health. */
     async checkBackend() {
       if (BASE === null) return false;
       try {
@@ -30,55 +34,63 @@
       } catch { return false; }
     },
 
-    /** 02b: photo/PDF of a blank form → what form is it, which parts are the worker's.
-     *  TODO(backend): new endpoint wrapping main.py's Gemini form-structure call
-     *  (it already writes output/medical-blank.json with filled_by worker/doctor). */
-    async recognizeForm(file) {
-      if (USE_MOCK) { await wait(600); return MOCK.form; }
-      const body = new FormData(); body.append('file', file);
-      const res = await fetch(`${BASE}/api/recognize-form`, { method: 'POST', body });
-      return res.json();
-    },
-
-    /** 04: photo of work permit → particulars, plus fields the OCR is unsure about.
-     *  TODO(backend): OCR + Gemini sanity check (e.g. age < 16 → doubtful). */
-    async scanCard(imageBlob) {
-      if (USE_MOCK) { await wait(700); return MOCK.cardScan; }
-      const body = new FormData(); body.append('file', imageBlob);
-      const res = await fetch(`${BASE}/api/scan-card`, { method: 'POST', body });
-      return res.json();
-    },
-
-    /** 09: worker's voice → text in their language.
-     *  TODO(backend): Azure Speech-to-Text (bn-IN / ta-IN / my-MM). */
-    async transcribe(audioBlob, lang) {
-      if (USE_MOCK) { await wait(900); return { text: MOCK.speech.full }; }
-      const body = new FormData(); body.append('audio', audioBlob); body.append('language', lang);
-      const res = await fetch(`${BASE}/api/transcribe`, { method: 'POST', body });
-      return res.json();
-    },
-
-    /** 10: worker's words → short English text for the form field.
-     *  TODO(backend): Azure Translator, then Gemini to make it form-style.
-     *  The existing POST /api/translate translates whole documents; this is per-answer. */
-    async toFormEnglish(questionKey, text, lang) {
+    /** Fetch modular language & supported-form config from backend/form_registry.py. */
+    async getConfig() {
       if (USE_MOCK) {
-        await wait(1500);
-        const isDemo = text === MOCK.speech.full || text.includes('পা');
-        return { english: isDemo ? MOCK.speech.english : `(AI translation of: ${text})` };
+        return { success: true, languages: MOCK.languages };
       }
-      const res = await fetch(`${BASE}/api/answer-to-english`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: questionKey, text, language: lang }),
-      });
-      return res.json();
+      const res = await fetch(`${BASE}/api/config`);
+      return parseResponse(res);
     },
 
-    /** "Listen" buttons: read text aloud in the worker's language.
-     *  Mock uses the browser's built-in voice if it has one.
-     *  TODO(backend): Azure Text-to-Speech for reliable Bengali/Tamil/Burmese voices. */
+    /** 02a/02b: photo/PDF of a blank form → classify (medical / visit_pass / WIP),
+     *  extract fields via Gemini (main.py), and build translated step-by-step guide (Azure). */
+    async recognizeForm(file, lang = 'bn') {
+      if (USE_MOCK) {
+        await wait(600);
+        const name = (file && file.name ? file.name : '').toLowerCase();
+        if (name.includes('pass') || name.includes('visit')) return MOCK.offlineGuides.visit_pass;
+        return MOCK.offlineGuides.medical;
+      }
+      const body = new FormData();
+      body.append('file', file, file.name || 'captured_form.jpg');
+      body.append('language', lang);
+      const res = await fetch(`${BASE}/api/recognize-form`, { method: 'POST', body });
+      return parseResponse(res);
+    },
+
+    /** 02a: load a built-in demo form ('medical' or 'visit_pass') with live Azure translation. */
+    async getDemoForm(formKey, lang = 'bn') {
+      if (USE_MOCK) {
+        await wait(450);
+        return MOCK.offlineGuides[formKey] || MOCK.offlineGuides.medical;
+      }
+      const res = await fetch(`${BASE}/api/demo-form/${encodeURIComponent(formKey)}?language=${encodeURIComponent(lang)}`);
+      return parseResponse(res);
+    },
+
+    /** 04: photo of work permit → particulars (kept for future card-scan milestone). */
+    async scanCard(imageBlob) {
+      await wait(700);
+      return MOCK.cardScan;
+    },
+
+    /** 09: worker's voice → text in their language (kept for future voice milestone). */
+    async transcribe(audioBlob, lang) {
+      await wait(900);
+      return { text: MOCK.speech.full };
+    },
+
+    /** 10: worker's words → short English text (kept for future answer-prep milestone). */
+    async toFormEnglish(questionKey, text, lang) {
+      await wait(1500);
+      const isDemo = text === MOCK.speech.full || text.includes('পা');
+      return { english: isDemo ? MOCK.speech.english : `(AI translation of: ${text})` };
+    },
+
+    /** "Listen" buttons: read text aloud in the worker's language. */
     async speak(text, lang = 'bn') {
-      const voiceLang = { bn: 'bn-IN', ta: 'ta-IN', my: 'my-MM', en: 'en-GB' }[lang] || 'bn-IN';
+      const voiceLang = { bn: 'bn-IN', ta: 'ta-IN', my: 'my-MM', 'zh-Hans': 'zh-CN', hi: 'hi-IN', en: 'en-GB' }[lang] || 'bn-IN';
       if ('speechSynthesis' in window) {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);

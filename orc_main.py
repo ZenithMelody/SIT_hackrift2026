@@ -7,23 +7,8 @@ import time
 import uuid
 from pathlib import Path
 
-import pymupdf
-import numpy as np
 import requests
 from dotenv import load_dotenv
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import mm
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (
-    PageBreak,
-    Paragraph,
-    SimpleDocTemplate,
-    Spacer,
-)
 from xml.sax.saxutils import escape
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -181,6 +166,9 @@ def _get_ocr_reader():
 
 def extract_pages(pdf_path: Path, use_ocr: bool = True) -> list[tuple[str, str]]:
     """Return (source_type, text) for every page; OCR only when PDF text is absent."""
+    import numpy as np
+    import pymupdf
+
     document = pymupdf.open(pdf_path)
     results: list[tuple[str, str]] = []
     ocr_reader = None
@@ -218,6 +206,20 @@ def extract_pages(pdf_path: Path, use_ocr: bool = True) -> list[tuple[str, str]]
 
 
 def make_pdf(translated_pages: list[str], output_pdf: Path) -> None:
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_LEFT
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.platypus import (
+        PageBreak,
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+    )
+
     font_path = Path(
         os.getenv(
             "CHINESE_FONT_PATH",

@@ -1,6 +1,7 @@
 /* =========================================================
-   Bondhu app logic: screen switching, state, and wiring the
-   buttons to js/api.js. No framework, no build step.
+   Bondhu app logic: screen switching, state, camera/upload
+   form scanning, WIP prompts, step-by-step advisory guide,
+   and all preserved prototype screens. No framework/build.
    ========================================================= */
 
 (function () {
@@ -13,26 +14,49 @@
   const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
   const toBn = (n) => String(n).replace(/\d/g, (d) => BN_DIGITS[d]);
 
+  const FIELD_TYPE_LABELS = {
+    text: { bn: 'লিখুন', en: 'Text' },
+    date: { bn: 'তারিখ', en: 'Date' },
+    number: { bn: 'সংখ্যা', en: 'Number' },
+    checkbox: { bn: 'টিক দিন', en: 'Checkbox' },
+    choice: { bn: 'বেছে নিন', en: 'Choice' },
+    signature: { bn: 'স্বাক্ষর', en: 'Signature' },
+  };
+
   /* ---------- State (lives only in memory: "nothing is saved") ---------- */
   const fresh = () => ({
     lang: 'bn',
+    languages: MOCK.languages.map((l) => ({ ...l })),
     history: [],               // [{ id, q }]
+
+    // Merged prototype: form recognition + step-by-step advisory guide
+    guide: null,               // active response from /api/recognize-form or /api/demo-form
+    guideStep: 0,              // current step index in guide.steps
+    showAllSteps: false,
+    scanMode: 'supported',     // 'camera' | 'loading' | 'supported' | 'wip'
+    wipInfo: null,             // { title, message }
+    lastSource: { type: 'demo', key: 'medical', file: null },
+    previewUrl: null,
+    previewPdfName: null,
+
+    // Preserved Jet prototype state (screens 04–17)
     q: 0,                      // current health question 0..8
-    answers: Array(MOCK.health.length).fill(null), // { value: 'yes'|'no'|'unsure', bn?, en? }
-    askDetail: false,          // after "Yes": show the voice prompt
-    spoken: '',                // what the worker said / typed (their language)
-    english: '',               // AI English for the form
+    answers: Array(MOCK.health.length).fill(null),
+    askDetail: false,
+    spoken: '',
+    english: '',
     particulars: MOCK.particulars.map((p) => ({ ...p })),
     dobFixed: true,
   });
+
   let state = fresh();
+  let cameraStream = null;
 
   const question = () => MOCK.health[state.q];
-  const language = () => MOCK.languages.find((l) => l.code === state.lang) || MOCK.languages[0];
+  const language = () => state.languages.find((l) => l.code === state.lang) || state.languages[0];
+  const activeGuide = () => state.guide || MOCK.offlineGuides.medical;
   const answeredCount = () => state.answers.filter(Boolean).length;
 
-  // Summary screens (14, 16, 17) can be opened straight from the screen list,
-  // so fall back to the demo answers (1–8 "No", 9 "Yes" with detail).
   function summaryAnswers() {
     return state.answers.map((a, i) => a || (i === MOCK.health.length - 1
       ? { value: 'yes', bn: MOCK.speech.full, en: MOCK.speech.english }
@@ -42,12 +66,39 @@
   /* ---------- Values shown through data-bind / data-show ---------- */
   function view() {
     const q = question();
+    const g = activeGuide();
+    const isBn = state.lang === 'bn';
+    const totalSteps = Math.max(1, (g.steps || []).length);
+    const stepNum = Math.min(totalSteps, state.guideStep + 1);
     const detail = summaryAnswers().find((a) => a.value === 'yes' && a.en);
     const flags = (state.dobFixed ? 1 : 0) + summaryAnswers().filter((a) => a.value === 'yes').length;
+
+    const formTitle = isBn ? (g.form_title_translated || g.form_title_en) : g.form_title_en;
+    const formSubtitle = `${g.issuer || 'MOM'} · ${
+      isBn
+        ? `${toBn(g.worker_step_count)}টি ধাপ আপনার, ${toBn(g.skip_field_count)}টি অংশ বাদ দিন`
+        : `${g.worker_step_count} steps for you, ${g.skip_field_count} non-applicant items to skip`
+    }`;
+
     return {
       langName: language().name,
       langEn: language().en,
-      formTitle: MOCK.form.title,
+      formTitle,
+      formSubtitle,
+      formShortBn: g.display_name_bn || g.display_name_en,
+      formShortEn: g.display_name_en || g.form_title_en,
+      yourPartHeadBn: isBn
+        ? `${toBn(g.worker_step_count)}টি ধাপ আপনার জন্য`
+        : `${g.worker_step_count} steps for you to fill`,
+      yourPartHeadEn: `${g.worker_step_count} steps for you · ${g.skip_field_count > 0 ? 'skip the rest' : 'follow in order'}`,
+      formTipBn: isBn ? (g.tip_translated || g.tip_en) : g.tip_en,
+      formTipEn: g.tip_en,
+      guideStepBn: isBn ? `ধাপ ${toBn(stepNum)} / ${toBn(totalSteps)}` : `Step ${stepNum} of ${totalSteps}`,
+      guideStepEn: `Step ${stepNum} of ${totalSteps}`,
+      advisoryBn: isBn ? (g.advisory_notice_translated || g.advisory_notice_en) : g.advisory_notice_en,
+      advisoryEn: g.advisory_notice_en,
+
+      // Preserved bindings for screens 05–17
       scannedDob: MOCK.cardScan.dob,
       healthStepBn: `স্বাস্থ্য · ${toBn(state.q + 1)}/${toBn(MOCK.health.length)}`,
       healthStepEn: `Health · ${state.q + 1} of ${MOCK.health.length}`,
@@ -66,6 +117,150 @@
       hasDetail: !!detail,
       volunteerTitle: flags === 0 ? 'Nothing needs your eye' : `${flags} ${flags === 1 ? 'thing needs' : 'things need'} your eye`,
     };
+  }
+
+  /* ---------- Camera lifecycle ---------- */
+  function stopCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((t) => t.stop());
+      cameraStream = null;
+    }
+    const video = $('#form-camera');
+    if (video) {
+      video.srcObject = null;
+      video.hidden = true;
+    }
+  }
+
+  function clearPreview() {
+    if (state.previewUrl) {
+      URL.revokeObjectURL(state.previewUrl);
+      state.previewUrl = null;
+    }
+    state.previewPdfName = null;
+  }
+
+  function setPreviewForFile(file) {
+    clearPreview();
+    if (!file) return;
+    if ((file.type || '').startsWith('image/') || /\.(png|jpe?g)$/i.test(file.name || '')) {
+      state.previewUrl = URL.createObjectURL(file);
+    } else {
+      state.previewPdfName = file.name || 'form.pdf';
+    }
+  }
+
+  async function startFormCamera() {
+    stopCamera();
+    clearPreview();
+    state.scanMode = 'camera';
+    go('02b-scan-form');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('Camera preview unavailable — choose or capture a photo instead.');
+      $('#camera-file').click();
+      return;
+    }
+
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+      const video = $('#form-camera');
+      video.srcObject = cameraStream;
+      video.hidden = false;
+      $('#form-mock-preview').hidden = true;
+      $('#form-preview').hidden = true;
+      $('#form-pdf-badge').hidden = true;
+    } catch {
+      toast('Could not open live camera — opening photo picker instead.');
+      $('#camera-file').click();
+    }
+  }
+
+  async function captureCameraFrame() {
+    const video = $('#form-camera');
+    if (!cameraStream || !video || !video.videoWidth) {
+      $('#camera-file').click();
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    stopCamera();
+    if (!blob) {
+      toast('Could not capture image. Please try again.');
+      return;
+    }
+    const file = new File([blob], 'captured_form.jpg', { type: 'image/jpeg' });
+    await processUploadedForm(file);
+  }
+
+  /* ---------- Form recognition & demo loading ---------- */
+  async function processUploadedForm(file) {
+    stopCamera();
+    setPreviewForFile(file);
+    state.lastSource = { type: 'file', key: null, file };
+    state.scanMode = 'loading';
+    state.wipInfo = null;
+    go('02b-scan-form');
+
+    try {
+      const result = await API.recognizeForm(file, state.lang);
+      handleRecognitionResult(result);
+    } catch (err) {
+      state.scanMode = 'wip';
+      state.wipInfo = {
+        title: 'Could not read form',
+        message: err.message || 'Please check that the backend is running and try again.',
+      };
+      renderScanScreen();
+    }
+  }
+
+  async function loadDemoForm(formKey) {
+    stopCamera();
+    clearPreview();
+    state.lastSource = { type: 'demo', key: formKey, file: null };
+    state.scanMode = 'loading';
+    state.wipInfo = null;
+    go('02b-scan-form');
+
+    try {
+      const result = await API.getDemoForm(formKey, state.lang);
+      handleRecognitionResult(result);
+    } catch (err) {
+      state.scanMode = 'wip';
+      state.wipInfo = {
+        title: 'Demo form unavailable',
+        message: err.message || 'Could not load demo form.',
+      };
+      renderScanScreen();
+    }
+  }
+
+  function handleRecognitionResult(result) {
+    if (result && result.wip) {
+      state.scanMode = 'wip';
+      state.wipInfo = {
+        title: result.form_title_en
+          ? `Detected: ${result.form_title_en}`
+          : 'Work in progress (WIP)',
+        message: result.message || 'This form is not supported yet (WIP). Currently supported: Medical Examination and Visit Pass forms.',
+      };
+      renderScanScreen();
+      return;
+    }
+
+    state.guide = result;
+    state.guideStep = 0;
+    state.showAllSteps = false;
+    state.scanMode = 'supported';
+    render($('.screen[data-screen="02b-scan-form"]'));
   }
 
   /* ---------- Rendering ---------- */
@@ -102,16 +297,218 @@
 
   function renderLanguages() {
     const list = $('#lang-list');
-    list.innerHTML = MOCK.languages.map((l) => `
-      <div class="lang ${l.code === state.lang ? 'is-selected' : ''}" role="radio" tabindex="0"
-           aria-checked="${l.code === state.lang}" data-lang="${l.code}">
-        <span class="bi"><span class="bn ${l.cls}">${l.name}</span><span class="en fs-12">${l.en}</span></span>
-        <button class="hear" data-action="hear-lang" data-lang="${l.code}" aria-label="Hear ${l.en}"><i class="icon" data-icon="vol"></i></button>
-        <span class="dot bg-leaf tick"><i class="icon" data-icon="check" style="--size:18px"></i></span>
-      </div>`).join('');
+    list.innerHTML = state.languages.map((l) => {
+      const isWip = l.status === 'wip';
+      const selected = !isWip && l.code === state.lang;
+      const fontCls = l.cls || l.font_class || '';
+      return `
+      <div class="lang ${selected ? 'is-selected' : ''} ${isWip ? 'is-wip' : ''}" role="radio" tabindex="0"
+           aria-checked="${selected}" data-lang="${l.code}" data-status="${l.status || 'active'}">
+        <span class="bi"><span class="bn ${fontCls}">${l.name}</span><span class="en fs-12">${l.en}</span></span>
+        ${isWip
+          ? '<span class="wip-pill">WIP</span>'
+          : `<button class="hear" data-action="hear-lang" data-lang="${l.code}" aria-label="Hear ${l.en}"><i class="icon" data-icon="vol"></i></button>
+             <span class="dot bg-leaf tick"><i class="icon" data-icon="check" style="--size:18px"></i></span>`}
+      </div>`;
+    }).join('');
     renderIcons(list);
   }
 
+  function renderScanScreen() {
+    const mockEl = $('#form-mock-preview');
+    const videoEl = $('#form-camera');
+    const imgEl = $('#form-preview');
+    const pdfEl = $('#form-pdf-badge');
+    const camControls = $('#scan-camera-controls');
+    const resultSheet = $('#scan-result-sheet');
+
+    if (state.scanMode === 'camera') {
+      camControls.hidden = false;
+      resultSheet.hidden = true;
+      mockEl.hidden = !!cameraStream;
+      imgEl.hidden = true;
+      pdfEl.hidden = true;
+      return;
+    }
+
+    camControls.hidden = true;
+    resultSheet.hidden = false;
+    videoEl.hidden = true;
+
+    if (state.previewUrl) {
+      mockEl.hidden = true;
+      pdfEl.hidden = true;
+      imgEl.src = state.previewUrl;
+      imgEl.hidden = false;
+    } else if (state.previewPdfName) {
+      mockEl.hidden = true;
+      imgEl.hidden = true;
+      $('#form-pdf-name').textContent = state.previewPdfName;
+      pdfEl.hidden = false;
+    } else {
+      mockEl.hidden = false;
+      imgEl.hidden = true;
+      pdfEl.hidden = true;
+    }
+
+    $('#scan-loading').hidden = state.scanMode !== 'loading';
+    $('#scan-supported').hidden = state.scanMode !== 'supported';
+    $('#scan-wip').hidden = state.scanMode !== 'wip';
+
+    if (state.scanMode === 'wip' && state.wipInfo) {
+      $('#scan-wip-title').textContent = state.wipInfo.title;
+      $('#scan-wip-msg').textContent = state.wipInfo.message;
+    }
+  }
+
+  function renderYourPart() {
+    const g = activeGuide();
+    const isBn = state.lang === 'bn';
+    const list = $('#parts-list');
+    const sections = g.sections || [];
+
+    list.innerHTML = sections.map((sec, idx) => {
+      const numLabel = isBn ? toBn(idx + 1) : String(idx + 1);
+      const mainTitle = isBn ? (sec.name_translated || sec.name_en) : sec.name_en;
+      const countText = sec.is_skip
+        ? (isBn ? (g.skip_label_translated || g.skip_label_en) : g.skip_label_en)
+        : (isBn ? `${toBn(sec.field_count)}টি ধাপ · ${sec.field_count} steps` : `${sec.field_count} steps to fill`);
+      return `
+      <div class="part ${sec.is_skip ? 'part--doctor' : ''}">
+        <span class="num">${numLabel}</span>
+        <div class="bi">
+          <p class="head w-sb fs-15" style="line-height:1.25">${escapeHtml(mainTitle)}</p>
+          ${isBn && sec.name_translated !== sec.name_en ? `<p class="en fs-11">${escapeHtml(sec.name_en)}</p>` : ''}
+          <p class="w-sb fs-12 ${sec.is_skip ? 'c-ink6' : 'c-leaf'} lh-135">${escapeHtml(countText)}</p>
+        </div>
+        <span class="dot ${sec.is_skip ? 'bg-white' : 'bg-leaf1'}" style="--d:28px">
+          <i class="icon" data-icon="${sec.is_skip ? 'steth' : 'check'}" style="--size:16px"></i>
+        </span>
+      </div>`;
+    }).join('');
+    renderIcons(list);
+  }
+
+  function renderGuideScreen() {
+    const g = activeGuide();
+    const steps = g.steps || [];
+    if (!steps.length) return;
+
+    const isBn = state.lang === 'bn';
+    state.guideStep = Math.max(0, Math.min(state.guideStep, steps.length - 1));
+    const step = steps[state.guideStep];
+
+    // Progress bar
+    const pct = Math.round(((state.guideStep + 1) / steps.length) * 100);
+    $('#guide-progress-fill').style.width = `${pct}%`;
+
+    // Transparent Azure fallback note (shown only if Azure key wasn't configured yet)
+    const noteEl = $('#guide-translation-note');
+    if (isBn && g.translation_note) {
+      noteEl.hidden = false;
+      $('#guide-translation-note-text').textContent = g.translation_note;
+    } else {
+      noteEl.hidden = true;
+    }
+
+    // Current step card
+    const typeMeta = FIELD_TYPE_LABELS[step.field_type] || { bn: step.field_type, en: step.field_type };
+    $('#guide-section-pill').textContent = isBn
+      ? (step.section_translated || step.section_en)
+      : step.section_en;
+    $('#guide-type-pill').textContent = isBn ? `${typeMeta.bn} · ${typeMeta.en}` : typeMeta.en;
+
+    const mainLabel = isBn ? (step.label_translated || step.label_en) : step.label_en;
+    const stepPrefix = isBn
+      ? `ধাপ ${toBn(step.step_number)}: `
+      : `Step ${step.step_number}: `;
+    $('#guide-label-main').textContent = `${stepPrefix}${mainLabel}`;
+
+    const enLabelEl = $('#guide-label-en');
+    enLabelEl.textContent = `Step ${step.step_number}: ${step.label_en}`;
+    enLabelEl.hidden = !isBn;
+
+    $('#guide-instr-main').textContent = isBn
+      ? (step.instruction_translated || step.instruction_en)
+      : step.instruction_en;
+
+    const enInstrEl = $('#guide-instr-en');
+    enInstrEl.textContent = step.instruction_en;
+    enInstrEl.hidden = !isBn;
+
+    // Conditional notice (depends_on)
+    const condBox = $('#guide-cond-box');
+    if (step.depends_on_en) {
+      condBox.hidden = false;
+      $('#guide-cond-main').textContent = isBn
+        ? `শর্ত: ${step.depends_on_translated || step.depends_on_en}`
+        : `Condition: ${step.depends_on_en}`;
+      const condEn = $('#guide-cond-en');
+      condEn.textContent = `Only if: ${step.depends_on_en}`;
+      condEn.hidden = !isBn;
+    } else {
+      condBox.hidden = true;
+    }
+
+    // Exact source text printed on the paper/PDF form
+    const srcBox = $('#guide-source-box');
+    if (step.source_text) {
+      srcBox.hidden = false;
+      $('#guide-source-text').textContent = step.source_text;
+    } else {
+      srcBox.hidden = true;
+    }
+
+    // Prev / Next button states
+    const prevBtn = $('#guide-prev-btn');
+    const nextBtn = $('#guide-next-btn');
+    prevBtn.disabled = state.guideStep === 0;
+    prevBtn.style.opacity = state.guideStep === 0 ? '0.45' : '1';
+    const isLast = state.guideStep === steps.length - 1;
+    nextBtn.innerHTML = isLast
+      ? '<span class="bn">সম্পন্ন ✓</span><span class="en">Done</span>'
+      : '<span class="bn">পরের ধাপ →</span><span class="en">Next step</span>';
+
+    // All steps overview list
+    const toggleBtn = $('#guide-toggle-all-btn');
+    toggleBtn.innerHTML = state.showAllSteps
+      ? '<span class="bn">তালিকা লুকান</span><span class="en">Hide full list</span>'
+      : `<span class="bn">সব ${toBn(steps.length)}টি ধাপ একসাথে দেখুন</span><span class="en">Show all ${steps.length} steps</span>`;
+
+    const allList = $('#guide-all-list');
+    allList.hidden = !state.showAllSteps;
+    if (state.showAllSteps) {
+      allList.innerHTML = steps.map((s, idx) => {
+        const sLabel = isBn ? (s.label_translated || s.label_en) : s.label_en;
+        const sInstr = isBn ? (s.instruction_translated || s.instruction_en) : s.instruction_en;
+        return `
+        <button class="guide-item ${idx === state.guideStep ? 'is-current' : ''}" data-action="jump-guide-step" data-index="${idx}">
+          <span class="guide-item__num">${isBn ? toBn(s.step_number) : s.step_number}</span>
+          <span class="bi">
+            <span class="head w-sb fs-14 lh-125">${escapeHtml(sLabel)}</span>
+            ${isBn ? `<span class="en fs-11">${escapeHtml(s.label_en)}</span>` : ''}
+            <span class="fs-12 c-ink6 lh-135">${escapeHtml(sInstr)}</span>
+          </span>
+        </button>`;
+      }).join('');
+    }
+
+    // Skip sections reminder
+    const skipBox = $('#guide-skip-reminder');
+    if (g.skip_field_count > 0) {
+      skipBox.hidden = false;
+      $('#guide-skip-main').textContent = isBn
+        ? (g.skip_label_translated || g.skip_label_en)
+        : g.skip_label_en;
+      const skipEn = $('#guide-skip-en');
+      skipEn.textContent = `${g.skip_field_count} non-applicant fields to leave blank`;
+      skipEn.hidden = !isBn;
+    } else {
+      skipBox.hidden = true;
+    }
+  }
+
+  /* ---------- Preserved Jet renders (screens 06–17) ---------- */
   function renderDetails() {
     const list = $('#details-list');
     list.innerHTML = state.particulars.map((p, i) => `
@@ -202,6 +599,9 @@
     renderBindings(screen);
     const id = screen.dataset.screen;
     if (id === '01-language') renderLanguages();
+    if (id === '02b-scan-form') renderScanScreen();
+    if (id === '03-your-part') renderYourPart();
+    if (id === '03b-guide') renderGuideScreen();
     if (id === '06-details') renderDetails();
     if (id === '07-health') renderYesNo();
     if (id === '14-answers') renderAnswers();
@@ -210,6 +610,7 @@
 
   /* ---------- Navigation ---------- */
   function show(id) {
+    if (id !== '02b-scan-form') stopCamera();
     const target = $(`.screen[data-screen="${id}"]`);
     if (!target) return console.warn('No screen', id);
     $$('.screen.is-active').forEach((s) => s.classList.remove('is-active'));
@@ -237,12 +638,55 @@
     show(prev.id);
   }
 
-  /* ---------- Health flow ---------- */
+  /* ---------- Language selection with WIP handling ---------- */
+  function selectLanguage(code) {
+    const langObj = state.languages.find((l) => l.code === code);
+    if (!langObj) return;
+    const wipNote = $('#lang-wip-note');
+
+    if (langObj.status === 'wip') {
+      if (wipNote) {
+        wipNote.hidden = false;
+        $('#lang-wip-title').textContent = `${langObj.en} (${langObj.name}) — Work in progress (WIP)`;
+        $('#lang-wip-body').textContent = 'For now, Bengali and English are available. Other languages will be enabled in a future update.';
+      }
+      toast(`${langObj.en} is a WIP — please select Bengali or English for now.`);
+      return;
+    }
+
+    if (wipNote) wipNote.hidden = true;
+    state.lang = code;
+    renderLanguages();
+  }
+
+  async function toggleGuideLanguage() {
+    state.lang = state.lang === 'bn' ? 'en' : 'bn';
+    const currentStep = state.guideStep;
+    toast(state.lang === 'bn' ? 'বাংলায় অনুবাদ হচ্ছে… · Translating to Bengali…' : 'Switching to English…');
+
+    try {
+      let result;
+      if (state.lastSource.type === 'file' && state.lastSource.file) {
+        result = await API.recognizeForm(state.lastSource.file, state.lang);
+      } else {
+        const key = (state.guide && state.guide.form_key) || state.lastSource.key || 'medical';
+        result = await API.getDemoForm(key, state.lang);
+      }
+      if (result && !result.wip) {
+        state.guide = result;
+        state.guideStep = Math.min(currentStep, Math.max(0, (result.steps || []).length - 1));
+      }
+    } catch (err) {
+      toast(err.message || 'Could not switch language.');
+    }
+    render($('.screen[data-screen="03b-guide"]'));
+  }
+
+  /* ---------- Health flow (preserved) ---------- */
   function nextQuestion() {
     state.askDetail = false;
     state.spoken = '';
     state.english = '';
-    // continue with the first unanswered question, else the summary
     const next = state.answers.findIndex((a) => !a);
     if (next === -1) return go('14-answers');
     state.q = next;
@@ -256,20 +700,20 @@
     go('13-read-back', { replace: true });
   }
 
-  /* ---------- Toast ---------- */
+  /* ---------- Toast & Speech ---------- */
   let toastTimer;
   function toast(msg) {
     const t = $('#toast');
     t.textContent = msg;
     t.classList.add('is-on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('is-on'), 2600);
+    toastTimer = setTimeout(() => t.classList.remove('is-on'), 2800);
   }
 
   async function say(text, btn) {
     if (btn) { btn.classList.add('is-playing'); setTimeout(() => btn.classList.remove('is-playing'), 1800); }
     const r = await API.speak(text, state.lang);
-    if (!r.hasVoice) toast('Demo: no voice for this language on this device yet. Azure Text-to-Speech will read it aloud.');
+    if (!r.hasVoice) toast('No voice for this language on this device yet. Azure Text-to-Speech can be wired in api.js.');
   }
 
   function escapeHtml(s) {
@@ -279,22 +723,71 @@
   /* ---------- Click handling (one listener for everything) ---------- */
   const actions = {
     listen: (el) => say(el.dataset.say, el),
+    'listen-your-part': (el) => {
+      const g = activeGuide();
+      const text = state.lang === 'bn'
+        ? `${g.form_title_translated || g.form_title_en}। ${g.tip_translated || g.tip_en}`
+        : `${g.form_title_en}. ${g.tip_en}`;
+      say(text, el);
+    },
+    'listen-guide-step': (el) => {
+      const g = activeGuide();
+      const step = (g.steps || [])[state.guideStep];
+      if (!step) return;
+      const text = state.lang === 'bn'
+        ? `ধাপ ${step.step_number}। ${step.label_translated || step.label_en}। ${step.instruction_translated || step.instruction_en}`
+        : `Step ${step.step_number}. ${step.label_en}. ${step.instruction_en}`;
+      say(text, el);
+    },
     'listen-question': (el) => { const v = view(); say(`${v.questionBn} ${v.meaningBn}`, el); },
     'listen-spoken': (el) => say(view().spokenText, el),
     'read-details': (el) => say(state.particulars.map((p) => `${p.bn}: ${p.value}`).join('। '), el),
     'read-answers': (el) => say(MOCK.health.map((q, i) => `${q.bn}: ${summaryAnswers()[i].value === 'yes' ? 'হ্যাঁ' : 'না'}`).join('। '), el),
-    'hear-lang': (el, e) => { e.stopPropagation(); const l = MOCK.languages.find((x) => x.code === el.dataset.lang); say(l.name, el); },
+    'hear-lang': (el, e) => { e.stopPropagation(); const l = state.languages.find((x) => x.code === el.dataset.lang); if (l) say(l.name, el); },
 
+    // Form capture & upload
+    'open-camera': () => startFormCamera(),
+    'capture-form-photo': () => captureCameraFrame(),
     'upload-form': () => $('#form-file').click(),
-    'retake-form': () => toast('Demo: the camera would open here.'),
+    'retake-form': () => startFormCamera(),
+    'load-demo': (el) => loadDemoForm(el.dataset.form || 'medical'),
 
+    // Step-by-step advisory guide controls
+    'start-guide': () => { state.guideStep = 0; state.showAllSteps = false; go('03b-guide'); },
+    'guide-prev': () => {
+      if (state.guideStep > 0) {
+        state.guideStep -= 1;
+        render($('.screen[data-screen="03b-guide"]'));
+      }
+    },
+    'guide-next': () => {
+      const total = (activeGuide().steps || []).length;
+      if (state.guideStep < total - 1) {
+        state.guideStep += 1;
+        render($('.screen[data-screen="03b-guide"]'));
+      } else {
+        toast('সব ধাপ দেখা হয়েছে · You reached the last step of the guide!');
+      }
+    },
+    'toggle-all-steps': () => {
+      state.showAllSteps = !state.showAllSteps;
+      renderGuideScreen();
+    },
+    'jump-guide-step': (el) => {
+      state.guideStep = +el.dataset.index;
+      render($('.screen[data-screen="03b-guide"]'));
+      const body = $('.screen[data-screen="03b-guide"] .body');
+      if (body) body.scrollTop = 0;
+    },
+    'toggle-guide-lang': () => toggleGuideLanguage(),
+
+    // Preserved Jet actions (screens 04–17)
     'take-card-photo': async () => {
       toast('Reading your card…');
       const scan = await API.scanCard(null);
       go(scan.doubtful && scan.doubtful.includes('dob') ? '05-check-year' : '06-details');
     },
     'fix-year': () => {
-      // Mock: the worker said "1996". Real version: record → API.transcribe → parse year.
       const dob = state.particulars.find((p) => p.key === 'dob');
       dob.value = MOCK.cardScan.dob.replace(/\d{4}$/, '1996');
       dob.fixed = true;
@@ -348,6 +841,8 @@
 
     print: () => window.print(),
     erase: () => {
+      stopCamera();
+      clearPreview();
       state = fresh();
       if ('speechSynthesis' in window) speechSynthesis.cancel();
       go('01-language');
@@ -365,21 +860,31 @@
     if (el.hasAttribute('data-back')) return back();
     if (el.dataset.go) return go(el.dataset.go);
     if (el.dataset.jump) { state.history = []; return go(el.dataset.jump); }
-    if (el.dataset.lang) { state.lang = el.dataset.lang; renderLanguages(); }
+    if (el.dataset.lang) return selectLanguage(el.dataset.lang);
   });
 
   document.addEventListener('keydown', (e) => {
     const lang = e.target.closest && e.target.closest('.lang[data-lang]');
-    if (lang && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); state.lang = lang.dataset.lang; renderLanguages(); $(`.lang[data-lang="${state.lang}"]`).focus(); }
+    if (lang && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      selectLanguage(lang.dataset.lang);
+      const focusEl = $(`.lang[data-lang="${lang.dataset.lang}"]`);
+      if (focusEl) focusEl.focus();
+    }
   });
 
   $('#form-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
-    if (!file) return;
-    toast('ফর্মটা পড়ছি… · Reading the form…');
-    await API.recognizeForm(file);
     e.target.value = '';
-    go('02b-scan-form');
+    if (!file) return;
+    await processUploadedForm(file);
+  });
+
+  $('#camera-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    await processUploadedForm(file);
   });
 
   function typeKey(k) {
@@ -400,10 +905,27 @@
   renderIcons();
   renderKeyboard();
   buildScreenList();
+
+  // Pull live modular language config from backend if running
+  API.checkBackend().then(async (ok) => {
+    console.info(ok
+      ? '[Bondhu] Python backend connected at /api/health.'
+      : '[Bondhu] No backend detected (opened offline). Using mock fallback data.');
+    if (ok) {
+      try {
+        const cfg = await API.getConfig();
+        if (cfg && Array.isArray(cfg.languages) && cfg.languages.length) {
+          state.languages = cfg.languages;
+          if ($('.screen[data-screen="01-language"]').classList.contains('is-active')) {
+            renderLanguages();
+          }
+        }
+      } catch (err) {
+        console.warn('[Bondhu] Could not load /api/config:', err);
+      }
+    }
+  });
+
   const start = (location.hash || '').slice(1);
   go($(`.screen[data-screen="${start}"]`) ? start : '01-language');
-
-  API.checkBackend().then((ok) => console.info(ok
-    ? '[Bondhu] Python backend found at /api/health.'
-    : '[Bondhu] No backend (opened as a file, or server not running). Using mock data.'));
 })();

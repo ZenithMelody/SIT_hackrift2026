@@ -1,8 +1,11 @@
+fastapi
+uvicorn
+python-multipart
 google-genai
 python-dotenv
 pydantic
+requests
 pymupdf
 numpy
 reportlab
-xml.sax.saxutils
-EasyOCR
+easyocr
