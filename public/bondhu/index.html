@@ -2,6 +2,7 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
+  <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f3b61f">
   <title>Bondhu · ফর্ম পূরণে আপনার বন্ধু</title>
@@ -126,7 +127,7 @@
       </button>
       <div class="note">
         <i class="icon c-ink6" data-icon="ban" style="--size:18px"></i>
-        <p class="fs-12 c-ink6" style="line-height:1.4">এখন মেডিকেল ও ভিজিট পাস ফর্ম সমর্থিত। বন্ধু শুধু ধাপে ধাপে বলে দেবে, নিজে ফর্ম পূরণ করে না।<br>Currently supports Medical &amp; Visit Pass forms. Bondhu advises only — it never fills or submits your form.</p>
+        <p class="fs-12 c-ink6" style="line-height:1.4">এখন মেডিকেল ও ভিজিট পাস ফর্ম সমর্থিত। বন্ধু আপনার উত্তর ইংরেজিতে ফর্মে লিখে দেয়; আপনি মিলিয়ে দেখে নিজে সই করবেন। বন্ধু কখনো কিছু জমা দেয় না।<br>Currently supports Medical &amp; Visit Pass forms. Bondhu writes your answers onto the form in English; you check and sign. It never submits anything.</p>
       </div>
     </div>
     <div class="gesture"></div>
@@ -181,7 +182,7 @@
       <!-- Loading -->
       <div id="scan-loading" hidden>
         <div class="topbar" style="margin-bottom:8px">
-          <span class="dot bg-turmeric" style="--d:40px"><i class="icon" data-icon="info"></i></span>
+          <span class="kolam-loader" role="progressbar" aria-label="Reading the form"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <div class="bi"><p class="head w-sb fs-18 lh-122">ফর্মটা পড়ছি ও অনুবাদ করছি…</p><p class="en fs-12">Reading form &amp; translating guide…</p></div>
         </div>
         <p class="fs-12 c-ink6 lh-14">Extracting fields from your form and preparing step-by-step instructions.</p>
@@ -247,8 +248,7 @@
       </div>
     </div>
     <footer class="footer">
-      <button class="btn btn--primary" data-action="start-guide"><span class="bn">ধাপে ধাপে নির্দেশিকা দেখুন</span><span class="en">Start step-by-step guide</span></button>
-      <button class="btn btn--secondary" data-action="start-voice" data-show="voiceReady"><span class="bn">মুখে বলে উত্তর তৈরি করি</span><span class="en">Prepare my answers by voice</span></button>
+      <button class="btn btn--primary" data-action="start-guide"><span class="bn">ধাপে ধাপে নির্দেশিকা দেখুন</span><span class="en">Start answering, step by step</span></button>
       <button class="btn btn--quiet" data-go="02a-choose"><span class="bn">অন্য ফর্ম দিন</span><span class="en">Choose another form</span></button>
     </footer>
     <div class="gesture"></div>
@@ -271,7 +271,7 @@
         <i class="icon" data-icon="ban" style="--size:18px;flex:none;color:var(--ink-900)"></i>
         <div class="bi">
           <p class="w-sb fs-12 lh-135" data-bind="advisoryBn">শুধুমাত্র নির্দেশিকা — আপনার নিজের ফর্মে লিখুন</p>
-          <p class="en fs-11" data-bind="advisoryEn">Advisory guide only — write on your own form. Bondhu does not fill it for you.</p>
+          <p class="en fs-11" data-bind="advisoryEn">Bondhu helps you prepare your answers in English. You check them, sign by hand and hand in the form yourself.</p>
         </div>
       </div>
     </header>
@@ -295,6 +295,7 @@
           <p class="fs-15 lh-14" id="guide-instr-main">আপনার পাসপোর্ট অনুযায়ী পুরো নাম লিখুন।</p>
           <p class="en fs-12" id="guide-instr-en">Write your full name exactly as printed on your passport.</p>
         </div>
+        <div class="answer-area" id="guide-answer" aria-live="polite"></div>
         <div class="guide-cond" id="guide-cond-box" hidden>
           <p class="w-sb fs-12" id="guide-cond-main"></p>
           <p class="en fs-11" id="guide-cond-en"></p>
@@ -334,11 +335,66 @@
         </div>
       </div>
     </div>
+    <div class="gesture"></div>
+  </section>
+
+  <!-- ===================== 03c CHECK ANSWERS ===================== -->
+  <section class="screen" data-screen="03c-review" data-title="03c Check answers">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:12px;--pb:18px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="formShortBn">ফর্ম</p><p class="en fs-11" data-bind="formShortEn">Form</p></div>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-26 lh-122">উত্তরগুলো মিলিয়ে দেখুন</h1><p class="en fs-13">Check your answers. English is what goes on the form.</p></div>
+      <button class="listen" data-action="read-form-answers">
+        <span class="speaker"><i class="icon" data-icon="vol"></i></span>
+        <span class="bi"><span class="head w-sb fs-16" style="line-height:1.2">সব পড়ে শোনাও</span><span class="en fs-11" style="line-height:1.3">Read them all to me</span></span>
+      </button>
+    </header>
+    <div class="body" style="--gap:8px;--pt:14px;--px:16px;--pb:8px">
+      <div class="wip-banner" id="review-note" hidden><i class="icon" data-icon="info" style="--size:16px;flex:none"></i><p class="fs-12" id="review-note-text"></p></div>
+      <div class="review-list" id="review-list"></div>
+    </div>
     <footer class="footer">
-      <button class="btn btn--quiet" data-go="02a-choose"><span class="bn">আরেকটি ফর্ম স্ক্যান করুন</span><span class="en">Scan another form</span></button>
+      <button class="btn btn--primary" data-action="make-pdf"><span class="bn">ফর্ম তৈরি করি</span><span class="en">Make my filled form</span></button>
+      <button class="btn btn--quiet" data-action="back-to-guide"><span class="bn">নির্দেশিকায় ফিরি</span><span class="en">Back to the steps</span></button>
     </footer>
     <div class="gesture"></div>
   </section>
+
+  <!-- ===================== 03d FILLED FORM (PDF) ===================== -->
+  <section class="screen" data-screen="03d-filled" data-title="03d Filled form (PDF)">
+    <div class="statusbar"><span>9:41</span><i class="icon" data-icon="status"></i></div>
+    <header class="field" style="--gap:10px;--pb:16px">
+      <div class="topbar">
+        <button class="back" data-back aria-label="Back"><i class="icon" data-icon="left"></i></button>
+        <div class="bi"><p class="head w-sb fs-15 lh-122" data-bind="formShortBn">ফর্ম</p><p class="en fs-11" data-bind="formShortEn">Form</p></div>
+      </div>
+      <div class="bi"><h1 class="head w-b fs-26 lh-122" id="filled-title-bn">আপনার ফর্ম তৈরি</h1><p class="en fs-13" id="filled-title-en">Your form is ready, in English</p></div>
+    </header>
+    <div class="body" style="--gap:10px;--pt:12px;--px:16px;--pb:8px">
+      <div class="pdf-frame" id="pdf-frame">
+        <div class="pdf-loading" id="pdf-loading"><span class="dot bg-turmeric" style="--d:36px"><i class="icon" data-icon="file"></i></span><p class="fs-13">ফর্মে উত্তর লেখা হচ্ছে… · Writing your answers onto the form…</p></div>
+        <iframe id="pdf-view" title="Filled form preview" hidden></iframe>
+      </div>
+      <div class="wip-banner wip-banner--warn" id="pdf-error" hidden><div class="bi"><p class="w-sb fs-13">ফর্ম তৈরি হয়নি · Could not make the form</p><p class="fs-12 c-ink6" id="pdf-error-text"></p></div></div>
+      <div class="part" style="align-items:flex-start">
+        <span class="num">✍</span>
+        <div class="bi"><p class="head w-sb fs-14 lh-125">প্রতিটি লাইন মিলিয়ে দেখুন, তারপর নিজে হাতে সই করুন। বন্ধু কিছু জমা দেয় না।</p><p class="en fs-11">Check every line, then sign by hand. Bondhu never submits anything.</p></div>
+      </div>
+      <div class="pdf-actions">
+        <a class="btn btn--secondary" id="pdf-save"><span class="bn">PDF সেভ করি</span><span class="en">Save as PDF</span></a>
+        <button class="btn btn--secondary" data-action="new-form"><span class="bn">নতুন ফর্ম</span><span class="en">Start a new form</span></button>
+      </div>
+      <button class="btn btn--quiet" data-action="erase" style="color:var(--kumkum-600)"><span class="bn">সব মুছে দিন</span><span class="en">Erase everything</span></button>
+    </div>
+    <footer class="footer">
+      <a class="btn btn--primary" id="pdf-open" target="_blank" rel="noopener"><span class="bn">প্রিন্ট বা সেভ করি</span><span class="en">Open to print or save</span></a>
+    </footer>
+    <div class="gesture"></div>
+  </section>
+
 
   <!-- ===================== 04 Scan card ===================== -->
   <section class="screen screen--camera" data-screen="04-scan-card" data-title="04 Scan card">
@@ -740,12 +796,13 @@
 <!-- Desktop-only helper to jump between screens while demoing / building -->
 <aside class="dev-panel" aria-label="Screen list">
   <h2>Bondhu screens</h2>
-  <p>Click through the phone like the Figma prototype, or jump to any screen here. All data is mock.</p>
+  <p>Click through the phone, or jump to a screen here. <b>Main demo</b> is the real flow (form → answers → filled PDF). <b>Backup demo</b> is the older mock voice flow, kept for the pitch.</p>
   <ol id="screen-list"></ol>
 </aside>
 
 <script src="js/icons.js"></script>
 <script src="js/mock-data.js"></script>
+<script src="js/demo-medical.js"></script>
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>
 </body>

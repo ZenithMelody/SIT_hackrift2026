@@ -1,6 +1,6 @@
 # Bondhu — Multilingual Form Assistant (PrototypeMerge)
 
-Bondhu ("friend" in Bengali) helps migrant workers in Singapore understand official English forms step by step in their preferred language. **Bondhu advises how to fill each field — it never fills or submits forms for the user.**
+Bondhu ("friend" in Bengali) helps migrant workers in Singapore understand official English forms step by step in their preferred language. The worker answers each question by voice or typing in Bengali; Bondhu translates the answers to English and writes them onto the **same PDF form**, ready to print or save. **The worker checks it and signs by hand. Bondhu never submits anything, and nothing is stored.**
 
 ## What was merged
 - **`ryan-branch`** ([`main.py`](main.py)): Gemini structured form extraction (`FormStructure` / `FormField` JSON).
@@ -36,13 +36,18 @@ Bondhu ("friend" in Bengali) helps migrant workers in Singapore understand offic
    - XY's original web UI: http://localhost:8000/legacy/
 
 ## Demo flow (the story)
-1. Language → promises → **choose a form**: tap the MOM demo form, take a photo, or upload a photo/PDF.
-2. **Your part** of the form, then the **step-by-step guide** (what each line means, in Bengali).
-3. On the guide's last step, **Prepare answers** (or "Prepare my answers by voice" on the Your part screen) leads into the voice flow: scan work permit → check details → 9 health questions by voice → read-back → all answers → consent → **printable English answer sheet** → **volunteer check**. The worker copies the sheet onto the real form; Bondhu never submits anything.
-   (The voice flow is written for the MOM medical form and still uses sample data for the card scan and speech.)
+**Main demo** (right-hand list on a laptop):
+1. Language → promises → **choose a form**: the MOM demo form, or upload a digital PDF (photo of a paper form = stretch goal).
+2. **Your part** of the form → **step-by-step**: each step explains the field in Bengali and has an answer box (mic for Bengali voice, typing, Yes/No, choices, date picker). "If yes, give details" steps only appear after a Yes. Signatures are left blank.
+3. **Check answers**: every answer in Bengali + the English that goes on the form (editable). Bengali is translated to English by Azure; names and numbers are kept as said.
+4. **Filled form**: the same PDF with the English answers written in (`/api/fill-form`, `backend/pdf_fill.py`). Open to print or save as PDF, start a new form, or erase everything.
+
+**Backup demo**: the older mock voice screens (scan card → health questions → answer sheet → volunteer check), kept for the pitch.
 
 ## Notes for the demo
 - **No internet / no keys?** Double-click `public/bondhu/index.html` to open the whole flow with sample data.
-- The MOM demo button uses the saved copy in `output/medical-blank.json`, so it does not need Gemini. Without an Azure key the guide shows in English with a note.
+- The MOM demo button uses the saved copy in `output/medical-blank.json` and comes with **sample answers for a made-up worker**, so you can click straight through to the filled PDF. Without an Azure key the guide shows in English with a note.
+- Opened by double-click (no server), the MOM demo uses a hand-written Bengali guide and shows a pre-made filled PDF (`public/bondhu/assets/demo-filled-medical.pdf`).
+- Voice answers use the browser's own speech recognition (Chrome or Edge, needs internet and microphone permission). Typing always works.
 - A real photo or PDF goes to Gemini (about 10–30 seconds). Use JPG, PNG or PDF (iPhone HEIC photos are not accepted). If Gemini fails, a file whose name contains "medical" or "pass" falls back to the saved copy.
 - "Listen" uses the computer's own voices. If no Bengali voice is available, the app says so. Microsoft Edge usually has online Bengali (Bangla) voices, so try the demo in Edge if Chrome stays quiet.

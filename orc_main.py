@@ -63,12 +63,12 @@ class AzureTranslator:
         self.region = os.getenv("AZURE_TRANSLATOR_REGION", "").strip()
         self.session = requests.Session()
 
-    def translate_batch(self, texts:list[str], target_language: str = "zh-Hans") -> list[str]:
+    def translate_batch(self, texts:list[str], target_language: str = "zh-Hans", source_language: str = "en") -> list[str]:
         if not texts:
             return []
 
         url = f"{self.endpoint}/translate"
-        params = {"api-version": "3.0", "from": "en", "to": target_language}
+        params = {"api-version": "3.0", "from": source_language, "to": target_language}
         headers = {
             "Ocp-Apim-Subscription-Key": self.key,
             "Content-Type": "application/json; charset=UTF-8",

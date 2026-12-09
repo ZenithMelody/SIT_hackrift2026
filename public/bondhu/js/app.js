@@ -39,6 +39,12 @@
     previewUrl: null,
     previewPdfName: null,
 
+    // Answers given inside the guide: { [step_number]: { value, bn, en } }
+    formAnswers: {},
+    reviewNote: null,
+    translating: false,
+    pdf: { url: null, sample: false, error: null, busy: false },
+
     // Preserved Jet prototype state (screens 04–17)
     q: 0,                      // current health question 0..8
     answers: Array(MOCK.health.length).fill(null),
@@ -58,6 +64,46 @@
   const answeredCount = () => state.answers.filter(Boolean).length;
   // The voice answers (screens 04–17) are written for the MOM medical form only.
   const voiceReady = () => (activeGuide().form_key || 'medical') === 'medical';
+
+  /* ---------- Guide answers helpers ---------- */
+  const guideSteps = () => activeGuide().steps || [];
+  const ansKey = (step) => String(step.step_number);
+  const answerFor = (step) => state.formAnswers[ansKey(step)] || null;
+  const OPTION_BN = { male: 'পুরুষ', female: 'মহিলা', yes: 'হ্যাঁ', no: 'না', single: 'অবিবাহিত', married: 'বিবাহিত' };
+  const LATIN_ONLY = /^[\x00-\x7f\u00a0-\u024f]*$/;
+
+  // "If yes, give brief details" steps only matter when the Yes/No question before them is Yes.
+  const isDetailStep = (step) => /if yes/i.test(step.label_en || '') || /\byes\.?$/i.test(step.depends_on_en || '');
+  function isSkipped(idx) {
+    const steps = guideSteps();
+    const step = steps[idx];
+    if (!step || !isDetailStep(step)) return false;
+    for (let i = idx - 1; i >= 0; i--) {
+      if (steps[i].field_type === 'checkbox') {
+        const a = answerFor(steps[i]);
+        return !(a && a.value === 'yes');
+      }
+    }
+    return false;
+  }
+  function stepIndexFrom(idx, dir) {
+    const steps = guideSteps();
+    for (let i = idx + dir; i >= 0 && i < steps.length; i += dir) if (!isSkipped(i)) return i;
+    return -1;
+  }
+  const toDMY = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : iso || '');
+
+  function prefillSampleAnswers(guide) {
+    const sample = (MOCK.sampleAnswers || {})[guide.form_key];
+    if (!sample) return;
+    (guide.steps || []).forEach((step) => {
+      const s = sample[step.label_en];
+      if (!s) return;
+      const a = { value: s.value, bn: s.bn || '', en: s.en || '' };
+      if (step.field_type === 'checkbox') { a.bn = s.value; a.en = s.value === 'yes' ? 'Yes' : 'No'; }
+      state.formAnswers[ansKey(step)] = a;
+    });
+  }
 
   function summaryAnswers() {
     return state.answers.map((a, i) => a || (i === MOCK.health.length - 1
@@ -261,10 +307,13 @@
       return;
     }
 
+    const sameForm = state.guide && state.guide.form_key === result.form_key;
     state.guide = result;
     state.guideStep = 0;
     state.showAllSteps = false;
     state.scanMode = 'supported';
+    if (!sameForm || state.lastSource.type === 'file') state.formAnswers = {};
+    if (state.lastSource.type === 'demo' && !Object.keys(state.formAnswers).length) prefillSampleAnswers(result);
     render($('.screen[data-screen="02b-scan-form"]'));
   }
 
@@ -357,6 +406,7 @@
     }
 
     $('#scan-loading').hidden = state.scanMode !== 'loading';
+    $('.viewfinder--form').classList.toggle('is-reading', state.scanMode === 'loading');
     $('#scan-supported').hidden = state.scanMode !== 'supported';
     $('#scan-wip').hidden = state.scanMode !== 'wip';
 
@@ -462,7 +512,7 @@
     const srcBox = $('#guide-source-box');
     if (step.source_text) {
       srcBox.hidden = false;
-      $('#guide-source-text').textContent = step.source_text;
+      $('#guide-source-text').textContent = step.source_text.replace(/[\ue000-\uf8ff\u25a1\u2610]/g, '').trim();
     } else {
       srcBox.hidden = true;
     }
@@ -472,12 +522,14 @@
     const nextBtn = $('#guide-next-btn');
     prevBtn.disabled = state.guideStep === 0;
     prevBtn.style.opacity = state.guideStep === 0 ? '0.45' : '1';
-    const isLast = state.guideStep === steps.length - 1;
+    const isLast = stepIndexFrom(state.guideStep, 1) === -1;
     nextBtn.innerHTML = !isLast
       ? '<span class="bn">পরের ধাপ →</span><span class="en">Next step</span>'
-      : voiceReady()
-        ? '<span class="bn">উত্তর তৈরি করি</span><span class="en">Prepare answers →</span>'
-        : '<span class="bn">সম্পন্ন ✓</span><span class="en">Done</span>';
+      : '<span class="bn">উত্তর দেখি</span><span class="en">Check answers →</span>';
+    prevBtn.disabled = stepIndexFrom(state.guideStep, -1) === -1;
+    prevBtn.style.opacity = prevBtn.disabled ? '0.45' : '1';
+
+    renderAnswerArea(step);
 
     // All steps overview list
     const toggleBtn = $('#guide-toggle-all-btn');
@@ -492,7 +544,7 @@
         const sLabel = isBn ? (s.label_translated || s.label_en) : s.label_en;
         const sInstr = isBn ? (s.instruction_translated || s.instruction_en) : s.instruction_en;
         return `
-        <button class="guide-item ${idx === state.guideStep ? 'is-current' : ''}" data-action="jump-guide-step" data-index="${idx}">
+        <button class="guide-item ${idx === state.guideStep ? 'is-current' : ''}" data-action="jump-guide-step" data-index="${idx}" ${isSkipped(idx) ? 'hidden' : ''}>
           <span class="guide-item__num">${isBn ? toBn(s.step_number) : s.step_number}</span>
           <span class="bi">
             <span class="head w-sb fs-14 lh-125">${escapeHtml(sLabel)}</span>
@@ -516,6 +568,226 @@
     } else {
       skipBox.hidden = true;
     }
+  }
+
+  /* ---------- Answer area for one guide step ---------- */
+  function renderAnswerArea(step) {
+    const box = $('#guide-answer');
+    if (!box) return;
+    const a = answerFor(step) || {};
+    const t = step.field_type;
+    const options = step.options || [];
+    const hint = '<p class="answer-hint">মাইক চাপুন ও বাংলায় বলুন, বা লিখুন · Tap the mic and speak, or type</p>';
+    let html = '';
+
+    if (t === 'signature') {
+      html = `<div class="answer-note"><span style="font-size:18px">✍</span><div class="bi"><p class="w-sb">নিজে হাতে সই করবেন। বন্ধু এটা ফাঁকা রাখবে।</p><p class="en fs-11">You will sign this yourself, by hand. Bondhu leaves it blank.</p></div></div>`;
+    } else if (t === 'checkbox') {
+      const yn = (v, bn, en, icon) => `
+        <button class="tile ${a.value === v ? 'is-chosen' : ''}" data-action="pick-answer" data-value="${v}" aria-pressed="${a.value === v}">
+          <span class="dot"><i class="icon" data-icon="${icon}"></i></span>
+          <span class="bi bi--center"><span class="bn">${bn}</span><span class="en fs-12">${en}</span></span>
+        </button>`;
+      html = `<div class="yesno">${yn('yes', 'হ্যাঁ', 'Yes', 'check')}${yn('no', 'না', 'No', 'x')}</div>`;
+    } else if (t === 'choice' && options.length) {
+      html = `<div class="answer-options">${options.map((o) => {
+        const bn = OPTION_BN[o.toLowerCase()];
+        return `<button class="answer-option ${a.value === o ? 'is-chosen' : ''}" data-action="pick-answer" data-value="${escapeHtml(o)}">${bn ? `${bn}<span class="en fs-12" style="font-family:var(--font-body);font-weight:400">${escapeHtml(o)}</span>` : escapeHtml(o)}</button>`;
+      }).join('')}</div>`;
+    } else if (t === 'date') {
+      html = `<label class="answer-input"><input type="date" data-answer-input value="${escapeHtml(a.value || '')}" aria-label="${escapeHtml(step.label_en)}"></label>`;
+    } else {
+      const field = t === 'number'
+        ? `<input type="text" inputmode="decimal" data-answer-input value="${escapeHtml(a.bn || '')}" placeholder="যেমন ১৭০ · e.g. 170" aria-label="${escapeHtml(step.label_en)}">`
+        : `<textarea rows="2" data-answer-input placeholder="এখানে উত্তর · Your answer" aria-label="${escapeHtml(step.label_en)}">${escapeHtml(a.bn || '')}</textarea>`;
+      html = `<div class="answer-input">${field}
+          <button class="answer-mic ${listening ? 'is-listening' : ''}" data-action="answer-mic" aria-label="Speak your answer"><i class="icon" data-icon="mic"></i></button>
+        </div>${hint}`;
+    }
+    if (a.en && t !== 'checkbox' && t !== 'signature' && a.en !== a.bn) {
+      html += `<p class="answer-en">ফর্মে ইংরেজিতে · On the form: <b>${escapeHtml(a.en)}</b></p>`;
+    }
+    box.innerHTML = html;
+    renderIcons(box);
+  }
+
+  /* ---------- 03c Check answers ---------- */
+  function reviewSteps() {
+    return guideSteps().map((step, idx) => ({ step, idx })).filter(({ idx }) => !isSkipped(idx));
+  }
+
+  function renderReview() {
+    const list = $('#review-list');
+    const isBn = state.lang === 'bn';
+    let section = null;
+    let html = '';
+    reviewSteps().forEach(({ step, idx }) => {
+      if (step.section_en !== section) {
+        section = step.section_en;
+        html += `<p class="review-section">${escapeHtml(isBn ? (step.section_translated || section) : section)}</p>`;
+      }
+      const a = answerFor(step) || {};
+      const label = isBn ? (step.label_translated || step.label_en) : step.label_en;
+      let body;
+      let empty = false;
+      if (step.field_type === 'signature') {
+        body = '<span class="chip chip--sample">✍ নিজে হাতে সই · Sign by hand</span>';
+      } else if (step.field_type === 'checkbox') {
+        empty = !a.value;
+        body = a.value === 'yes'
+          ? '<span class="chip chip--yes">হ্যাঁ · Yes</span>'
+          : a.value === 'no' ? '<span class="chip">না · No</span>' : '<span class="review-bn">উত্তর দেওয়া হয়নি · Not answered yet</span>';
+      } else {
+        empty = !(a.en || a.bn);
+        const needsEnglish = !empty && !state.translating && !LATIN_ONLY.test(a.en || a.bn || '');
+        if (needsEnglish) empty = true;
+        const bnLine = a.bn && a.bn !== a.en && step.field_type !== 'date' ? `<span class="review-bn">${escapeHtml(a.bn)}</span>` : '';
+        body = empty
+          ? '<span class="review-bn">উত্তর দেওয়া হয়নি · Not answered yet</span>'
+          : (() => {
+            const val = escapeHtml(a.en || (state.translating ? '…' : a.bn || ''));
+            const aria = `aria-label="English answer for ${escapeHtml(step.label_en)}"`;
+            const warn = needsEnglish ? '<span class="review-bn" style="color:var(--kumkum-600)">ইংরেজিতে লিখুন · Please type this in English</span>' : '';
+            return warn + ((a.en || a.bn || '').length > 28
+              ? `${bnLine}<textarea class="review-en" rows="2" data-review-en="${ansKey(step)}" ${aria}>${val}</textarea>`
+              : `${bnLine}<input class="review-en" data-review-en="${ansKey(step)}" value="${val}" ${aria}>`);
+          })();
+      }
+      html += `
+        <div class="review-row ${empty ? 'is-empty' : ''}">
+          <p class="review-q">${escapeHtml(label)}${isBn && label !== step.label_en ? `<span class="en">${escapeHtml(step.label_en)}</span>` : ''}</p>
+          <div class="review-a">${body}</div>
+          ${step.field_type === 'signature' ? '' : `<button class="edit" data-action="jump-to-step" data-index="${idx}" aria-label="Change ${escapeHtml(step.label_en)}"><i class="icon" data-icon="pencil" style="--size:14px"></i></button>`}
+        </div>`;
+    });
+    list.innerHTML = html;
+    renderIcons(list);
+    const note = $('#review-note');
+    note.hidden = !state.reviewNote;
+    $('#review-note-text').textContent = state.reviewNote || '';
+  }
+
+  async function translatePending() {
+    const pending = reviewSteps()
+      .map(({ step }) => ({ step, a: answerFor(step) }))
+      .filter(({ a }) => a && a.bn && !a.en && a.value === 'text');
+    if (!pending.length) return;
+    state.translating = true;
+    state.reviewNote = 'অনুবাদ হচ্ছে… · Translating your answers to English…';
+    renderReview();
+    try {
+      const res = await API.translateAnswers(pending.map(({ step, a }) => ({
+        id: ansKey(step), text: a.bn, field_type: step.field_type,
+      })), state.lang);
+      (res.items || []).forEach((it) => {
+        const a = state.formAnswers[it.id];
+        if (a && !a.en) a.en = it.english;
+      });
+      state.reviewNote = res.note || null;
+    } catch (err) {
+      state.reviewNote = `Could not translate right now: ${err.message}. You can type the English yourself below.`;
+    }
+    state.translating = false;
+    if ($('.screen[data-screen="03c-review"]').classList.contains('is-active')) renderReview();
+  }
+
+  /* ---------- 03d Filled form ---------- */
+  function formItems() {
+    return reviewSteps().map(({ step }) => {
+      const a = answerFor(step) || {};
+      return {
+        step_number: step.step_number,
+        field_order: step.field_order,
+        section_en: step.section_en,
+        label_en: step.label_en,
+        field_type: step.field_type,
+        source_text: step.source_text || '',
+        value: a.value || '',
+        answer_en: a.en || (a.bn && LATIN_ONLY.test(a.bn) ? a.bn : '') || '',
+      };
+    });
+  }
+
+  function renderFilled() {
+    const p = state.pdf;
+    $('#pdf-loading').hidden = !p.busy;
+    $('#pdf-view').hidden = p.busy || !p.url;
+    $('#pdf-error').hidden = !p.error;
+    $('#pdf-error-text').textContent = p.error || '';
+    const open = $('#pdf-open');
+    const save = $('#pdf-save');
+    [open, save].forEach((el) => {
+      el.setAttribute('aria-disabled', p.url ? 'false' : 'true');
+      if (p.url) el.href = p.url; else el.removeAttribute('href');
+    });
+    const key = (activeGuide().form_key || 'form');
+    save.setAttribute('download', `bondhu-filled-${key}.pdf`);
+    $('#filled-title-bn').textContent = p.sample ? 'নমুনা ফর্ম (অফলাইন)' : 'আপনার ফর্ম তৈরি';
+    $('#filled-title-en').textContent = p.sample ? 'Sample filled form (offline demo)' : 'Your form is ready, in English';
+  }
+
+  async function makePdf() {
+    // make sure every answer has English first
+    await translatePending();
+    if (state.pdf.url && state.pdf.url.startsWith('blob:')) URL.revokeObjectURL(state.pdf.url);
+    state.pdf = { url: null, sample: false, error: null, busy: true };
+    go('03d-filled');
+    try {
+      const g = activeGuide();
+      const src = state.lastSource;
+      const res = await API.fillForm({
+        file: src.type === 'file' ? src.file : null,
+        formKey: g.form_key || src.key,
+        title: g.form_title_en,
+        items: formItems(),
+      });
+      state.pdf = { url: res.url, sample: !!res.sample, error: null, busy: false };
+      $('#pdf-view').src = res.url;
+    } catch (err) {
+      state.pdf = { url: null, sample: false, error: err.message || 'Please try again.', busy: false };
+    }
+    if ($('.screen[data-screen="03d-filled"]').classList.contains('is-active')) renderFilled();
+  }
+
+  /* ---------- Voice answer (mic inside a guide step) ---------- */
+  let listening = null; // stop() function while the mic is on
+  function stopListening() {
+    if (listening) { try { listening(); } catch {} listening = null; }
+    const mic = $('.answer-mic'); if (mic) mic.classList.remove('is-listening');
+  }
+  function toggleMic(btn) {
+    if (listening) return stopListening();
+    const step = guideSteps()[state.guideStep];
+    const input = $('#guide-answer [data-answer-input]');
+    if (!step || !input) return;
+    const before = input.value ? `${input.value.trim()} ` : '';
+    try {
+      listening = API.listen(state.lang, (text) => {
+        input.value = before + text;
+        saveTyped(step, input.value);
+      }, (err) => {
+        listening = null;
+        btn.classList.remove('is-listening');
+        if (err === 'not-allowed' || err === 'service-not-allowed') toast('মাইকের অনুমতি দিন · Please allow the microphone');
+        else if (err === 'network') toast('ভয়েসের জন্য ইন্টারনেট লাগবে · Voice needs internet. Please type instead.');
+        else if (err && err !== 'no-speech' && err !== 'aborted') toast(`Voice stopped (${err}). You can type instead.`);
+      });
+      btn.classList.add('is-listening');
+    } catch {
+      toast('এই ব্রাউজারে ভয়েস নেই — Chrome বা Edge ব্যবহার করুন, অথবা লিখুন · Voice typing needs Chrome or Edge. Please type instead.');
+    }
+  }
+
+  function saveTyped(step, value) {
+    const prev = answerFor(step) || {};
+    const bn = value.trim();
+    if (step.field_type === 'date') {
+      state.formAnswers[ansKey(step)] = { value: bn, bn, en: toDMY(bn) };
+    } else {
+      state.formAnswers[ansKey(step)] = { value: 'text', bn, en: prev.bn === bn ? prev.en : '' };
+    }
+    const enLine = $('#guide-answer .answer-en');
+    if (enLine && !state.formAnswers[ansKey(step)].en) enLine.remove();
   }
 
   /* ---------- Preserved Jet renders (screens 06–17) ---------- */
@@ -612,6 +884,8 @@
     if (id === '02b-scan-form') renderScanScreen();
     if (id === '03-your-part') renderYourPart();
     if (id === '03b-guide') renderGuideScreen();
+    if (id === '03c-review') { renderReview(); translatePending(); }
+    if (id === '03d-filled') renderFilled();
     if (id === '06-details') renderDetails();
     if (id === '07-health') renderYesNo();
     if (id === '14-answers') renderAnswers();
@@ -621,6 +895,7 @@
   /* ---------- Navigation ---------- */
   function show(id) {
     if (id !== '02b-scan-form') stopCamera();
+    stopListening();
     const target = $(`.screen[data-screen="${id}"]`);
     if (!target) return console.warn('No screen', id);
     $$('.screen.is-active').forEach((s) => s.classList.remove('is-active'));
@@ -778,25 +1053,58 @@
     // Step-by-step advisory guide controls
     'start-guide': () => { state.guideStep = 0; state.showAllSteps = false; go('03b-guide'); },
     'guide-prev': () => {
-      if (state.guideStep > 0) {
-        state.guideStep -= 1;
-        render($('.screen[data-screen="03b-guide"]'));
-      }
+      const i = stepIndexFrom(state.guideStep, -1);
+      if (i === -1) return;
+      stopListening();
+      state.guideStep = i;
+      render($('.screen[data-screen="03b-guide"]'));
+      const body = $('.screen[data-screen="03b-guide"] .body'); if (body) body.scrollTop = 0;
     },
     'guide-next': () => {
-      const total = (activeGuide().steps || []).length;
-      if (state.guideStep < total - 1) {
-        state.guideStep += 1;
-        render($('.screen[data-screen="03b-guide"]'));
-      } else if (voiceReady()) {
-        // Story: guide first, then prepare the answers by voice.
-        startVoice();
-      } else {
-        go('03-your-part');
-        toast('সব ধাপ দেখা হয়েছে · You have seen every step');
-      }
+      stopListening();
+      const i = stepIndexFrom(state.guideStep, 1);
+      if (i === -1) return go('03c-review');
+      state.guideStep = i;
+      render($('.screen[data-screen="03b-guide"]'));
+      const body = $('.screen[data-screen="03b-guide"] .body'); if (body) body.scrollTop = 0;
     },
     'start-voice': () => startVoice(),
+    'pick-answer': (el) => {
+      const step = guideSteps()[state.guideStep];
+      if (!step) return;
+      const v = el.dataset.value;
+      state.formAnswers[ansKey(step)] = step.field_type === 'checkbox'
+        ? { value: v, bn: v, en: v === 'yes' ? 'Yes' : 'No' }
+        : { value: v, bn: v, en: v };
+      render($('.screen[data-screen="03b-guide"]'));
+    },
+    'answer-mic': (el) => toggleMic(el),
+    'jump-to-step': (el) => {
+      state.guideStep = +el.dataset.index;
+      state.showAllSteps = false;
+      go('03b-guide');
+    },
+    'back-to-guide': () => back(),
+    'read-form-answers': (el) => {
+      const isBn = state.lang === 'bn';
+      const text = reviewSteps().map(({ step }) => {
+        const a = answerFor(step) || {};
+        const label = isBn ? (step.label_translated || step.label_en) : step.label_en;
+        const ans = step.field_type === 'checkbox' ? (a.value === 'yes' ? (isBn ? 'হ্যাঁ' : 'Yes') : a.value === 'no' ? (isBn ? 'না' : 'No') : '')
+          : (isBn ? (a.bn || a.en) : (a.en || a.bn)) || '';
+        return ans ? `${label}: ${ans}` : '';
+      }).filter(Boolean).join('। ');
+      say(text, el);
+    },
+    'make-pdf': () => makePdf(),
+    'new-form': () => {
+      stopCamera(); clearPreview();
+      if (state.pdf.url && state.pdf.url.startsWith('blob:')) URL.revokeObjectURL(state.pdf.url);
+      const lang = state.lang; const languages = state.languages;
+      state = fresh(); state.lang = lang; state.languages = languages;
+      state.history = [];
+      go('02a-choose');
+    },
     'toggle-all-steps': () => {
       state.showAllSteps = !state.showAllSteps;
       renderGuideScreen();
@@ -871,6 +1179,8 @@
     erase: () => {
       stopCamera();
       clearPreview();
+      if (state.pdf.url && state.pdf.url.startsWith('blob:')) URL.revokeObjectURL(state.pdf.url);
+      const frame = $('#pdf-view'); if (frame) frame.removeAttribute('src');
       state = fresh();
       if ('speechSynthesis' in window) speechSynthesis.cancel();
       go('01-language');
@@ -901,6 +1211,19 @@
     }
   });
 
+  // Typing an answer inside a guide step
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.matches && el.matches('#guide-answer [data-answer-input]')) {
+      const step = guideSteps()[state.guideStep];
+      if (step) saveTyped(step, el.value);
+    }
+    if (el.matches && el.matches('[data-review-en]')) {
+      const a = state.formAnswers[el.dataset.reviewEn];
+      if (a) a.en = el.value;
+    }
+  });
+
   $('#form-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
@@ -926,8 +1249,14 @@
 
   /* ---------- Start ---------- */
   function buildScreenList() {
-    $('#screen-list').innerHTML = $$('.screen').map((s) =>
-      `<li><button data-jump="${s.dataset.screen}">${s.dataset.title}</button></li>`).join('');
+    const main = ['01-language', '02-promises', '02a-choose', '02b-scan-form', '03-your-part', '03b-guide', '03c-review', '03d-filled'];
+    const item = (s) => `<li><button data-jump="${s.dataset.screen}">${s.dataset.title}</button></li>`;
+    const screens = $$('.screen');
+    $('#screen-list').innerHTML =
+      '<li class="group-title">Main demo · form → answers → filled PDF</li>' +
+      screens.filter((s) => main.includes(s.dataset.screen)).map(item).join('') +
+      '<li class="group-title">Backup demo · older mock voice flow</li>' +
+      screens.filter((s) => !main.includes(s.dataset.screen)).map(item).join('');
   }
 
   renderIcons();

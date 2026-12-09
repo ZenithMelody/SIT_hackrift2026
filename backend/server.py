@@ -1,6 +1,7 @@
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
+from pydantic import BaseModel
 from fastapi.staticfiles import StaticFiles
 
 from pathlib import Path
@@ -23,6 +24,10 @@ from backend.form_registry import (
     guess_form_key_from_filename,
     load_cached_form_json,
 )
+from backend.answer_tools import translate_answers
+from backend.pdf_fill import answer_sheet_pdf, fill_pdf
+import json
+import re
 
 app = FastAPI(title="Bondhu API")
 
@@ -245,6 +250,79 @@ async def recognize_form(
         )
     finally:
         await file.close()
+
+
+class AnswerItem(BaseModel):
+    id: str
+    text: str = ""
+    field_type: str = "text"
+
+
+class TranslateAnswersRequest(BaseModel):
+    language: str = "bn"
+    items: list[AnswerItem]
+
+
+@app.post("/api/translate-answers")
+def api_translate_answers(req: TranslateAnswersRequest):
+    """Worker's answers (Bengali voice/typing) -> short English for the form."""
+    lang_cfg = get_language(req.language)
+    azure_code = lang_cfg["azure_code"] if lang_cfg else req.language
+    return translate_answers([i.model_dump() for i in req.items], azure_code)
+
+
+@app.post("/api/fill-form")
+async def api_fill_form(
+    answers: str = Form(...),
+    form_key: str = Form(""),
+    title: str = Form(""),
+    file: UploadFile | None = File(None),
+):
+    """
+    Write the English answers onto the form and return a PDF to print or save.
+    - Uploaded digital PDF: the SAME PDF with the answers written in.
+    - Built-in demo form: the sample PDF from /input with the answers written in.
+    - Photo of a paper form: a clean English answer sheet (stretch goal: write onto the photo).
+    Nothing is saved on the server.
+    """
+    try:
+        items = json.loads(answers)
+        assert isinstance(items, list)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Answers were not readable.")
+
+    pdf_bytes = None
+    is_image = False
+    if file is not None and file.filename:
+        ext = Path(file.filename).suffix.lower()
+        data = await file.read(MAX_FILE_SIZE + 1)
+        await file.close()
+        if len(data) > MAX_FILE_SIZE:
+            raise HTTPException(status_code=413, detail="File is too large. Maximum size is 10 MB.")
+        if ext == ".pdf":
+            pdf_bytes = data
+        else:
+            is_image = True
+    elif form_key in SUPPORTED_FORMS:
+        sample = ROOT_DIR / SUPPORTED_FORMS[form_key]["sample_input"]
+        if sample.exists() and sample.suffix.lower() == ".pdf":
+            pdf_bytes = sample.read_bytes()
+
+    try:
+        if pdf_bytes and not is_image:
+            out = fill_pdf(pdf_bytes, items)
+        else:
+            out = answer_sheet_pdf(title or "Form answers", items)
+    except Exception:
+        logger.exception("Filling the form failed")
+        raise HTTPException(status_code=500, detail="Could not write the answers onto the form.")
+
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "-", form_key or "form").strip("-") or "form"
+    return Response(
+        content=out,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="bondhu-filled-{safe}.pdf"'},
+    )
 
 
 @app.post("/api/translate")

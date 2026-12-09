@@ -88,6 +88,70 @@
       return { english: isDemo ? MOCK.speech.english : `(AI translation of: ${text})` };
     },
 
+    /** Guide answers: worker's words (any language) -> short English for the form.
+     *  items: [{ id, text, field_type }] -> { items: [{ id, english }], note } */
+    async translateAnswers(items, lang = 'bn') {
+      if (USE_MOCK) {
+        await wait(500);
+        const known = Object.values((MOCK.sampleAnswers || {}).medical || {});
+        return {
+          note: 'Offline mode: only the sample answers have English. Start the Bondhu server to translate new answers.',
+          items: items.map((it) => {
+            const hit = known.find((k) => k.bn === it.text);
+            return { id: it.id, english: hit ? hit.en : it.text };
+          }),
+        };
+      }
+      const res = await fetch(`${BASE}/api/translate-answers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: lang, items }),
+      });
+      return parseResponse(res);
+    },
+
+    /** Write the English answers onto the same form PDF. Returns a URL for the PDF. */
+    async fillForm({ file, formKey, title, items }) {
+      if (USE_MOCK) {
+        await wait(700);
+        if (formKey === 'medical') return { url: 'assets/demo-filled-medical.pdf', sample: true };
+        throw new Error('Making the PDF needs the Bondhu server (see README: python -m uvicorn server:app --app-dir backend --reload).');
+      }
+      const body = new FormData();
+      body.append('answers', JSON.stringify(items));
+      body.append('form_key', formKey || '');
+      body.append('title', title || '');
+      if (file) body.append('file', file, file.name || 'form.pdf');
+      const res = await fetch(`${BASE}/api/fill-form`, { method: 'POST', body });
+      if (!res.ok) await parseResponse(res);
+      const blob = await res.blob();
+      return { url: URL.createObjectURL(blob), sample: false };
+    },
+
+    /** Voice answer: the browser's own speech recognition (Chrome/Edge, needs internet).
+     *  onText(partialText) is called while the worker speaks. Returns a stop() function. */
+    listen(lang, onText, onEnd) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) throw new Error('no-speech');
+      const rec = new SR();
+      rec.lang = { bn: 'bn-BD', en: 'en-SG', ta: 'ta-IN', my: 'my-MM', hi: 'hi-IN', 'zh-Hans': 'zh-CN' }[lang] || 'bn-BD';
+      rec.interimResults = true;
+      rec.continuous = true;
+      let finalText = '';
+      rec.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const t = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finalText += t; else interim += t;
+        }
+        onText((finalText + interim).trim());
+      };
+      rec.onerror = (e) => onEnd && onEnd(e.error || 'error');
+      rec.onend = () => onEnd && onEnd(null);
+      rec.start();
+      return () => rec.stop();
+    },
+
     /** "Listen" buttons: read text aloud in the worker's language. */
     async speak(text, lang = 'bn') {
       const voiceLang = { bn: 'bn-IN', ta: 'ta-IN', my: 'my-MM', 'zh-Hans': 'zh-CN', hi: 'hi-IN', en: 'en-GB' }[lang] || 'bn-IN';

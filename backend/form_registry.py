@@ -223,67 +223,83 @@ def load_cached_form_json(form_key: str) -> Optional[FormStructure]:
 
 def build_advisory_instruction_en(field: FormField) -> str:
     """
-    Create a plain-English advisory instruction telling the user how to fill
-    this field on their own form (strictly advisory — never fills it for them).
+    Plain-English prompt for one field. The worker answers in their own
+    language (voice or typing); Bondhu translates the answer to English and
+    writes it onto the form. Bondhu never signs or submits anything.
     """
     label = field.label_en.strip()
     low = label.lower()
     src = (field.source_text or "").lower()
 
     if field.field_type == "signature":
-        base = f"Sign your name on the form in the '{label}' box."
+        base = "Bondhu leaves this blank. Sign here yourself, by hand, after you check the printed form."
     elif field.field_type == "date":
         if "birth" in low:
-            base = "Write your date of birth on the form (DD/MM/YYYY), matching your passport."
+            base = "Give your date of birth (day, month, year), exactly as on your passport."
         elif "issue" in low:
-            base = "Write the passport/travel document issue date (DD/MM/YYYY)."
+            base = "Give the date your passport/travel document was issued (day, month, year)."
         elif "expiry" in low:
-            base = "Write the passport/travel document expiry date (DD/MM/YYYY)."
+            base = "Give the date your passport/travel document expires (day, month, year)."
         else:
-            base = f"Write the date (DD/MM/YYYY) in the '{label}' box on the form."
+            base = "Pick the date to write here. If this is next to your signature, use the day you sign."
     elif field.field_type == "checkbox":
-        if "yes" in src and "no" in src:
-            base = f"Tick Yes or No on the form for '{label}'."
+        if "yes" in src and "no" in src or any(c in src for c in ("\uf0a3", "\u25a1", "\u2610")):
+            base = f"Have you ever had: {label}? Answer Yes or No."
         else:
-            base = f"Tick the box on the form for '{label}' if it applies to you."
+            base = f"Answer Yes or No: does '{label}' apply to you?"
     elif field.field_type == "choice":
         if "sex" in low:
-            base = "Circle or select Male or Female on the form."
+            base = "Choose Male or Female."
         elif "marital" in low:
-            base = "Write or select your marital status (e.g. Single, Married) on the form."
+            base = "Choose your marital status (e.g. Single, Married)."
         elif label.endswith("?"):
-            base = f"Write or select Yes or No on the form for: {label}"
+            base = f"Answer Yes or No: {label}"
         else:
-            base = f"Select or write the option that applies to you for '{label}'."
+            base = f"Choose the option that applies to you for '{label}'."
     elif field.field_type == "number":
         if "cm" in src or "height" in low:
-            base = "Write your height in centimetres (cm) on the form."
+            base = "Give your height in centimetres (cm)."
         elif "kg" in src or "weight" in low:
-            base = "Write your weight in kilograms (kg) on the form."
+            base = "Give your weight in kilograms (kg)."
         elif "month" in src or "duration" in low:
-            base = "Write the number of months you are applying for on the form."
+            base = "Give the number of months you are applying for."
         else:
-            base = f"Write the number for '{label}' on the form."
+            base = f"Give the number for '{label}'."
     else:
-        # text fields with targeted helpful advice
         if "email" in low:
-            base = "Write an active email address so MOM can contact you about this application."
+            base = "Give an email address you check, so MOM can contact you about this application."
         elif "travel document" in low or "passport" in low:
-            base = "Copy your passport / travel document number exactly as printed on your passport."
+            base = "Give your passport / travel document number exactly as printed on your passport."
         elif "fin" in low:
-            base = "Copy the FIN number from the Singapore work pass card (write N.A if not applicable)."
+            base = "Give the FIN number on your Singapore work pass card (say N.A if you do not have one)."
         elif "alias" in low:
-            base = "Write your alias only if another name is printed on your passport; otherwise write N.A."
+            base = "Give your alias only if another name is printed on your passport; otherwise say N.A."
         elif "name" in low:
-            base = f"Write the full name for '{label}' exactly as printed on the passport (no Mr/Ms)."
+            base = f"Give the full name for '{label}' exactly as printed on the passport (no Mr/Ms)."
         elif "if yes" in low or "details" in low:
-            base = "Write brief details in English here if you answered Yes above; otherwise leave blank or write N.A."
+            base = "Say briefly what happened and when."
         else:
-            base = f"Write your '{label}' on the form."
+            base = f"Give your answer for '{label}'."
 
     if field.depends_on:
         return f"{base} Condition: {field.depends_on}."
     return base
+
+
+def parse_choice_options(field: FormField) -> list[str]:
+    """Options printed on the form for a choice field, e.g. 'Sex: *Male / Female' -> ['Male', 'Female']."""
+    if field.field_type != "choice":
+        return []
+    text = field.source_text or ""
+    if ":" in text:
+        text = text.split(":", 1)[1]
+    parts = [p.strip(" *_\t") for p in text.split("/")]
+    parts = [p for p in parts if p and len(p) <= 40]
+    if len(parts) >= 2:
+        return parts
+    if field.label_en.strip().endswith("?"):
+        return ["Yes", "No"]
+    return []
 
 
 def _translate_strings_azure(
@@ -403,13 +419,14 @@ def build_step_guide(
                 "source_text": f.source_text,
                 "depends_on_en": f.depends_on,
                 "instruction_en": build_advisory_instruction_en(f),
+                "options": parse_choice_options(f),
             }
         )
 
     # Collect all strings for one batched Azure translation call
     advisory_notice_en = (
-        "Step-by-step guide only. Write these answers on your own form — "
-        "Bondhu does not fill or submit forms for you."
+        "Bondhu helps you prepare your answers in English. You check them, "
+        "sign by hand and hand in the form yourself. Bondhu never submits anything."
     )
     strings_to_translate: list[str] = [
         form.form_title,

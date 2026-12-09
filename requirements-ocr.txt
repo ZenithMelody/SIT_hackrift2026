@@ -2,7 +2,6 @@
 # translate-a-PDF feature). Not needed for the Bondhu UI or form scanning.
 # easyocr pulls in scikit-image, which may need a C compiler on very new Python versions.
 -r requirements.txt
-pymupdf
 numpy
 reportlab
 easyocr
